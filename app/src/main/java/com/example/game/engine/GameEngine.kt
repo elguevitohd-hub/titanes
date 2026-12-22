@@ -68,14 +68,50 @@ class GameEngine(
     private val hasHyperCadence = unlockedPowers.contains(PowerId.HYPER_CADENCE)
     private val hasOrbitalPlasma = unlockedPowers.contains(PowerId.ORBITAL_PLASMA)
     private val hasOmegaAscension = unlockedPowers.contains(PowerId.OMEGA_ASCENSION)
+    private val hasPlasmaOverload = unlockedPowers.contains(PowerId.PLASMA_OVERLOAD)
+    private val hasPhaseReflex = unlockedPowers.contains(PowerId.PHASE_REFLEX)
+    private val hasNovaCore = unlockedPowers.contains(PowerId.NOVA_CORE)
+    private val hasTwinOrbital = unlockedPowers.contains(PowerId.TWIN_ORBITAL)
+    private val hasSonicBarrage = unlockedPowers.contains(PowerId.SONIC_BARRAGE)
+    private val hasTitanVitality = unlockedPowers.contains(PowerId.TITAN_VITALITY)
+    private val hasStormSurge = unlockedPowers.contains(PowerId.STORM_SURGE)
+    private val hasApexBattery = unlockedPowers.contains(PowerId.APEX_BATTERY)
+    private val hasCosmicAegis = unlockedPowers.contains(PowerId.COSMIC_AEGIS)
+    private val hasSupernovaMaster = unlockedPowers.contains(PowerId.SUPERNOVA_MASTER)
+    private val hasInfiniteTitan = unlockedPowers.contains(PowerId.INFINITE_TITAN)
 
     private val scaledStats = hero.scaledStats(heroLevel)
-    private val levelDamageBonus = if (hasOmegaAscension) 1.25f else 1f
-    private val effectiveDashCooldown = scaledStats.dashCooldown * if (hasLaunchShield) 0.75f else 1f
+    private val levelDamageBonus =
+        (if (hasOmegaAscension) 1.25f else 1f) *
+            (if (hasPlasmaOverload) 1.15f else 1f) *
+            (if (hasSupernovaMaster) 1.30f else 1f) *
+            (if (hasInfiniteTitan) 1.45f else 1f)
+    private val effectiveDashCooldown = scaledStats.dashCooldown *
+        (if (hasLaunchShield) 0.75f else 1f) *
+        (if (hasPhaseReflex) 0.78f else 1f) *
+        (if (hasInfiniteTitan) 0.80f else 1f)
+    private val dashInvulnDuration = if (hasPhaseReflex) 0.70f else 0.45f
+    private val dashShockwaveRadius = if (hasDashShockwave) {
+        if (hasStormSurge) 0.39f else 0.28f
+    } else 0.12f
     private val magnetRadius = if (hasEnergyMagnet) 0.34f else 0.14f
-    private val energyChargeMult = scaledStats.energyChargeMult * if (hasEnergyMagnet) 1.32f else 1.0f
-    private val bulletSpeedMult = if (hasHyperCadence) 1.18f else 1.0f
-    private val cadenceMult = if (hasHyperCadence) 0.75f else 1.0f
+    private val energyChargeMult = scaledStats.energyChargeMult *
+        (if (hasEnergyMagnet) 1.32f else 1.0f) *
+        (if (hasPlasmaOverload) 1.15f else 1.0f) *
+        (if (hasApexBattery) 1.40f else 1.0f)
+    private val bulletSpeedMult = (if (hasHyperCadence) 1.18f else 1.0f) *
+        (if (hasSonicBarrage) 1.22f else 1.0f)
+    private val cadenceMult = (if (hasHyperCadence) 0.75f else 1.0f) *
+        (if (hasSonicBarrage) 0.82f else 1.0f)
+    private val hasRegenShield = hasOmegaAscension || hasCosmicAegis || hasNovaCore
+    private val shieldRegenInterval = when {
+        hasCosmicAegis -> 9f
+        hasNovaCore -> 14f
+        else -> 18f
+    }
+    private val superBonusMult = (if (hasTitanFury) 1.35f else 1.0f) *
+        (if (hasStormSurge) 1.30f else 1.0f) *
+        (if (hasInfiniteTitan) 1.40f else 1.0f)
 
     // Stronger scaling enemy threat across ALL missions (main & side)
     private val diffMult = 1f + (mission.difficulty - 1) * 0.22f
@@ -86,9 +122,13 @@ class GameEngine(
     private var bossEnraged = false
 
     private var orbitalFireTimer = 0.7f
-    private var omegaShieldTimer = 18f
+    private var omegaShieldTimer = shieldRegenInterval
 
-    private val playerMaxHp = if (hasVitalArmor) 6 else 4
+    private val playerMaxHp = (4 +
+        (if (hasVitalArmor) 2 else 0) +
+        (if (hasNovaCore) 1 else 0) +
+        (if (hasTitanVitality) 2 else 0) +
+        (if (hasInfiniteTitan) 1 else 0)).coerceAtMost(10)
     private var player = PlayerEntity(
         x = 0.5f,
         y = 0.78f,
@@ -96,9 +136,9 @@ class GameEngine(
         targetY = 0.78f,
         hp = playerMaxHp,
         maxHp = playerMaxHp,
-        shieldActive = hasLaunchShield,
+        shieldActive = hasLaunchShield || hasCosmicAegis,
         energy = if (hasEnergyMagnet) 25f else 10f,
-        hasOrbitalDrone = hasOrbitalPlasma
+        hasOrbitalDrone = hasOrbitalPlasma || hasTwinOrbital
     )
 
     private val enemies = mutableListOf<EnemyEntity>()
@@ -175,20 +215,20 @@ class GameEngine(
 
         player = player.copy(
             dashTimer = 0.26f,
-            invulnTimer = maxOf(player.invulnTimer, 0.45f),
+            invulnTimer = maxOf(player.invulnTimer, dashInvulnDuration),
             dashCooldownRemaining = effectiveDashCooldown
         )
         onDash()
         onVibrateLight()
         addCallout("¡FLASH!", player.x, player.y - 0.05f, hero.primaryColor, isBig = false)
-        addShockwave(player.x, player.y, if (hasDashShockwave) 0.28f else 0.12f, hero.primaryColor, 0.32f)
+        addShockwave(player.x, player.y, dashShockwaveRadius, hero.primaryColor, 0.32f)
         spawnParticles(player.x, player.y, hero.primaryColor, 12, 0.32f)
 
         if (hasDashShockwave) {
             // Clear nearby enemy projectiles & blast close villains
-            bullets.removeAll { !it.isPlayer && hypot(it.x - player.x, it.y - player.y) < 0.28f }
+            bullets.removeAll { !it.isPlayer && hypot(it.x - player.x, it.y - player.y) < dashShockwaveRadius }
             val hitTargets = enemies.filter {
-                it.kind != EnemyKind.CIVILIAN_DRONE && hypot(it.x - player.x, it.y - player.y) < 0.28f
+                it.kind != EnemyKind.CIVILIAN_DRONE && hypot(it.x - player.x, it.y - player.y) < dashShockwaveRadius
             }
             for (target in hitTargets) {
                 damageEnemy(target.id, (45 * levelDamageBonus).toInt(), hero.primaryColor)
@@ -209,15 +249,16 @@ class GameEngine(
         player = player.copy(hp = healedHp, energy = startEnergy, invulnTimer = maxOf(player.invulnTimer, 0.85f))
         onSuper()
         onVibrateHeavy()
-        val ultMult = if (hasTitanFury) 1.35f else 1.0f
+        val ultMult = superBonusMult
         screenShake = 0.85f
         screenFlash = 0.65f
         flashColor = hero.primaryColor
 
-        if (hasOmegaAscension) {
+        if (hasOmegaAscension || hasSupernovaMaster) {
+            val volleyCount = if (hasSupernovaMaster) 12 else 8
             val omegaDmg = (65 * levelDamageBonus).toInt()
-            for (k in 0 until 8) {
-                val angle = k * (PI * 2 / 8).toFloat()
+            for (k in 0 until volleyCount) {
+                val angle = k * (PI * 2 / volleyCount).toFloat()
                 bullets += BulletEntity(
                     id = nextId++,
                     x = player.x,
@@ -332,19 +373,19 @@ class GameEngine(
         val fireCd = (player.fireCooldown - dt).coerceAtLeast(0f)
         val passiveEnergy = (player.energy + dt * 2.4f * energyChargeMult).coerceAtMost(100f)
 
-        val nextOrbAngle = if (hasOrbitalPlasma) (player.orbitalAngle + dt * 3.4f) % (PI.toFloat() * 2f) else 0f
+        val nextOrbAngle = if (hasOrbitalPlasma || hasTwinOrbital) (player.orbitalAngle + dt * 3.4f) % (PI.toFloat() * 2f) else 0f
         var nextShield = player.shieldActive
-        if (hasOmegaAscension && !nextShield) {
+        if (hasRegenShield && !nextShield) {
             omegaShieldTimer -= dt
             if (omegaShieldTimer <= 0f) {
                 nextShield = true
-                omegaShieldTimer = 18f
-                addCallout("¡ESCUDO OMEGA!", player.x, player.y - 0.08f, SolarGold)
+                omegaShieldTimer = shieldRegenInterval
+                addCallout(if (hasCosmicAegis) "¡ÉGIDA!" else "¡ESCUDO!", player.x, player.y - 0.08f, SolarGold)
                 addShockwave(player.x, player.y, 0.24f, SolarGold, 0.32f)
                 onPickup()
             }
-        } else if (hasOmegaAscension && nextShield) {
-            omegaShieldTimer = 18f
+        } else if (hasRegenShield && nextShield) {
+            omegaShieldTimer = shieldRegenInterval
         }
 
         player = player.copy(
@@ -362,7 +403,7 @@ class GameEngine(
             orbitalAngle = nextOrbAngle
         )
 
-        if (hasOrbitalPlasma) {
+        if (hasOrbitalPlasma || hasTwinOrbital) {
             val ox = player.x + cos(nextOrbAngle) * 0.115f
             val oy = player.y + sin(nextOrbAngle) * 0.085f
             // Satellite intercepts incoming enemy bullets near its orbit
@@ -378,18 +419,19 @@ class GameEngine(
                     val tdx = target.x - ox
                     val tdy = target.y - oy
                     val tDist = hypot(tdx, tdy).coerceAtLeast(0.01f)
+                    val orbDmgMult = if (hasTwinOrbital) 1.95f else 1.35f
                     bullets += BulletEntity(
                         id = nextId++,
                         x = ox,
                         y = oy,
                         vx = (tdx / tDist) * 1.15f * bulletSpeedMult,
                         vy = (tdy / tDist) * 1.15f * bulletSpeedMult,
-                        damage = (scaledStats.bulletDamage * 1.35f * levelDamageBonus).toInt(),
+                        damage = (scaledStats.bulletDamage * orbDmgMult * levelDamageBonus).toInt(),
                         radius = 0.014f,
                         isPlayer = true,
                         color = NovaViolet
                     )
-                    orbitalFireTimer = 0.92f
+                    orbitalFireTimer = if (hasTwinOrbital) 0.55f else 0.92f
                 }
             }
         }

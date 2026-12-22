@@ -109,8 +109,8 @@ fun OpenWorldScreen(
     val haptic = LocalHapticFeedback.current
     val currentHapticsEnabled by rememberUpdatedState(progress.hapticsEnabled)
     val hero = progress.selectedHero
-    val activeMain = remember(progress.completedMainIds) {
-        GameCatalog.nextRecommendedMission(progress.completedMainIds)
+    val activeMain = remember(progress.completedMainIds, progress.level) {
+        GameCatalog.nextRecommendedMission(progress.completedMainIds, progress.level)
     }
     val worldMissions = remember(activeMain.id, sideMissions) {
         listOf(activeMain) + sideMissions

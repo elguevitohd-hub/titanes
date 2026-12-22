@@ -103,7 +103,7 @@ fun MissionsScreen(
                     shadowOffset = 3.dp
                 )
                 Text(
-                    text = "${progress.completedMainIds.size}/${GameCatalog.mainMissions.size} principales • ${progress.sideMissionsCompleted} crímenes detenidos",
+                    text = "Nv. ${progress.level} • ${progress.completedMainIds.size}/${GameCatalog.mainMissions.size} principales • ${sideMissions.size} secundarias",
                     style = MaterialTheme.typography.bodyMedium,
                     color = ViceAqua
                 )
@@ -151,7 +151,9 @@ fun MissionsScreen(
 
         Spacer(Modifier.height(12.dp))
 
-        val missions = if (selectedTab == 0) GameCatalog.mainMissions else sideMissions
+        val missions = if (selectedTab == 0) {
+            GameCatalog.visibleMainMissions(progress.completedMainIds, progress.level)
+        } else sideMissions
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
@@ -160,11 +162,14 @@ fun MissionsScreen(
         ) {
             items(missions, key = { it.id }) { mission ->
                 val isMain = mission.type == MissionType.MAIN
-                val unlocked = if (isMain) GameCatalog.isMainUnlocked(mission, progress.completedMainIds) else true
+                val unlocked = if (isMain) {
+                    GameCatalog.isMainUnlocked(mission, progress.completedMainIds, progress.level)
+                } else true
                 val completed = isMain && progress.completedMainIds.contains(mission.id)
 
                 MissionCard(
                     mission = mission,
+                    playerLevel = progress.level,
                     unlocked = unlocked,
                     completed = completed,
                     onLaunch = { onLaunchMission(mission) }
@@ -203,6 +208,7 @@ private fun SegmentTabButton(
 @Composable
 private fun MissionCard(
     mission: MissionDefinition,
+    playerLevel: Int,
     unlocked: Boolean,
     completed: Boolean,
     onLaunch: () -> Unit
@@ -301,13 +307,11 @@ private fun MissionCard(
                     Icon(Icons.Filled.LocationOn, null, tint = TextMuted, modifier = Modifier.size(15.dp))
                     Text(mission.district.displayName, style = MaterialTheme.typography.labelSmall, color = TextSecondary)
                 }
-                if (isMain) {
-                    ComicBadge(
-                        text = "NV. ${mission.recommendedLevel}",
-                        backgroundColor = SurfaceCardElevated,
-                        contentColor = SolarGold
-                    )
-                }
+                ComicBadge(
+                    text = "NV. ${mission.recommendedLevel}",
+                    backgroundColor = SurfaceCardElevated,
+                    contentColor = SolarGold
+                )
                 mission.timeLimitSec?.let { secs ->
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         Icon(Icons.Filled.Timer, null, tint = AmberAlert, modifier = Modifier.size(15.dp))
@@ -425,7 +429,11 @@ private fun MissionCard(
                         Icon(Icons.Filled.Lock, null, tint = TextMuted, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
                         Text(
-                            text = "Completa el capítulo anterior",
+                            text = if (playerLevel < mission.recommendedLevel) {
+                                "Requiere Nivel ${mission.recommendedLevel}"
+                            } else {
+                                "Completa el capítulo anterior"
+                            },
                             style = MaterialTheme.typography.labelMedium,
                             color = TextMuted
                         )

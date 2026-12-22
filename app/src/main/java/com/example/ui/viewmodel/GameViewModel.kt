@@ -60,11 +60,21 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 voices.enabled = loaded.voicesEnabled
                 voices.volume = loaded.voicesVolume
                 _uiState.update { state ->
-                    val rec = GameCatalog.nextRecommendedMission(loaded.completedMainIds)
+                    val rec = GameCatalog.nextRecommendedMission(loaded.completedMainIds, loaded.level)
+                    val levelChanged = state.progress.level != loaded.level
+                    val refreshedSides = if (levelChanged) {
+                        GameCatalog.activeSideMissions(state.sideRotationSeed, loaded.level)
+                    } else {
+                        state.activeSideMissions
+                    }
                     state.copy(
                         progress = loaded,
+                        activeSideMissions = refreshedSides,
                         selectedMission = if (state.runningMission == null && state.lastResult == null) {
-                            state.selectedMission.takeIf { it.type == MissionType.SIDE || GameCatalog.isMainUnlocked(it, loaded.completedMainIds) } ?: rec
+                            state.selectedMission.takeIf {
+                                (it.type == MissionType.SIDE && it.recommendedLevel == loaded.level) ||
+                                    (it.type == MissionType.MAIN && GameCatalog.isMainUnlocked(it, loaded.completedMainIds, loaded.level))
+                            } ?: rec
                         } else state.selectedMission
                     )
                 }
@@ -87,7 +97,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun refreshSideMissions() {
         _uiState.update { state ->
             val nextSeed = state.sideRotationSeed + 1
-            val nextSide = GameCatalog.activeSideMissions(nextSeed)
+            val nextSide = GameCatalog.activeSideMissions(nextSeed, state.progress.level)
             state.copy(
                 sideRotationSeed = nextSeed,
                 activeSideMissions = nextSide,
@@ -139,6 +149,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             voices.speakOrbCollected()
         }
         var leveledUp = false
+        var finalLevel = _uiState.value.progress.level
         updateProgress { curr ->
             var newLevel = curr.level
             var newXp = curr.xp + xpGain
@@ -153,9 +164,15 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 newLevel = PlayerProgress.MAX_LEVEL
                 newXp = newXp.coerceAtMost(PlayerProgress.xpNeededForLevel(newLevel))
             }
+            finalLevel = newLevel
             curr.copy(level = newLevel, xp = newXp, powerPoints = newPts)
         }
-        if (leveledUp) sfx.playUnlock()
+        if (leveledUp) {
+            sfx.playUnlock()
+            _uiState.update { state ->
+                state.copy(activeSideMissions = GameCatalog.activeSideMissions(state.sideRotationSeed, finalLevel))
+            }
+        }
     }
 
     fun exitToHub(targetTab: HubTab = HubTab.CITY) {
@@ -393,13 +410,15 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         voices.speakStoryLine(if (victory) story.victoryLine else story.defeatLine)
 
         _uiState.update { state ->
-            val rotated = victory && mission.type == MissionType.SIDE
-            val nextSeed = if (rotated) state.sideRotationSeed + 1 else state.sideRotationSeed
-            val nextSides = if (rotated) GameCatalog.activeSideMissions(nextSeed) else state.activeSideMissions
+            val rotated = (victory && mission.type == MissionType.SIDE) || leveledUp
+            val nextSeed = if (victory && mission.type == MissionType.SIDE) state.sideRotationSeed + 1 else state.sideRotationSeed
+            val nextSides = if (rotated) {
+                GameCatalog.activeSideMissions(nextSeed, nextProgress.level)
+            } else state.activeSideMissions
             val nextSelected = if (rotated && state.selectedMission.type == MissionType.SIDE) {
                 nextSides.first()
             } else if (victory && mission.type == MissionType.MAIN) {
-                GameCatalog.nextRecommendedMission(newCompletedMain)
+                GameCatalog.nextRecommendedMission(newCompletedMain, nextProgress.level)
             } else {
                 state.selectedMission
             }

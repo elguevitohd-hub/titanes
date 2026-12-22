@@ -109,7 +109,7 @@ fun VillainsScreen(
 
         items(VillainType.entries, key = { it.id }) { villain ->
             val mission = GameCatalog.mainMissions.firstOrNull { it.villain == villain }
-            val unlocked = mission == null || GameCatalog.isMainUnlocked(mission, progress.completedMainIds)
+            val unlocked = mission == null || GameCatalog.isMainUnlocked(mission, progress.completedMainIds, progress.level)
             val defeated = mission != null && progress.completedMainIds.contains(mission.id)
             SupervillainCard(
                 villain = villain,

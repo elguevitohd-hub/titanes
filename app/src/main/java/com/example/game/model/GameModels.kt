@@ -215,6 +215,94 @@ enum class PowerId(
         requiredLevel = 10,
         badge = "OMEGA",
         accentColor = SolarGold
+    ),
+    PLASMA_OVERLOAD(
+        id = "plasma_overload",
+        title = "Sobrecarga de Plasma",
+        description = "+15% de daño en todos tus ataques y +15% recarga de energía.",
+        requiredLevel = 12,
+        badge = "PLASMA",
+        accentColor = Color(0xFFFF7A3D)
+    ),
+    PHASE_REFLEX(
+        id = "phase_reflex",
+        title = "Reflejo de Fase",
+        description = "Tu Impulso recarga 22% más rápido y otorga invulnerabilidad prolongada.",
+        requiredLevel = 15,
+        badge = "FASE",
+        accentColor = VoltCyan
+    ),
+    NOVA_CORE(
+        id = "nova_core",
+        title = "Núcleo Nova",
+        description = "+1 corazón máximo y el escudo regenerativo se recarga más rápido (14s).",
+        requiredLevel = 18,
+        badge = "NÚCLEO",
+        accentColor = NovaMagenta
+    ),
+    TWIN_ORBITAL(
+        id = "twin_orbital",
+        title = "Doble Satélite",
+        description = "El satélite orbital dispara 40% más rápido y causa 45% más daño.",
+        requiredLevel = 22,
+        badge = "ORBITAL",
+        accentColor = NovaViolet
+    ),
+    SONIC_BARRAGE(
+        id = "sonic_barrage",
+        title = "Ráfaga Sónica",
+        description = "Aumenta la cadencia de fuego en 18% y la velocidad de proyectiles en 22%.",
+        requiredLevel = 26,
+        badge = "VELOZ",
+        accentColor = Color(0xFF00F5D4)
+    ),
+    TITAN_VITALITY(
+        id = "titan_vitality",
+        title = "Vitalidad Titánica",
+        description = "+2 corazones máximos y comienzas cada combate con mayor resistencia.",
+        requiredLevel = 30,
+        badge = "VIDA+",
+        accentColor = Color(0xFF10E58B)
+    ),
+    STORM_SURGE(
+        id = "storm_surge",
+        title = "Oleada Eléctrica",
+        description = "+30% daño en tu Súper y la onda del Impulso crece un 40%.",
+        requiredLevel = 34,
+        badge = "SÚPER",
+        accentColor = VoltCyan
+    ),
+    APEX_BATTERY(
+        id = "apex_battery",
+        title = "Batería Ápice",
+        description = "Cargas el Súper 40% más rápido con orbes, impactos y combos.",
+        requiredLevel = 38,
+        badge = "ENERGÍA+",
+        accentColor = NovaViolet
+    ),
+    COSMIC_AEGIS(
+        id = "cosmic_aegis",
+        title = "Égida Cósmica",
+        description = "Escudo inicial garantizado y regeneración de escudo cada 9 segundos.",
+        requiredLevel = 42,
+        badge = "ESCUDO+",
+        accentColor = Color(0xFF00F5D4)
+    ),
+    SUPERNOVA_MASTER(
+        id = "supernova_master",
+        title = "Maestría Supernova",
+        description = "+30% de daño total y una descarga radial reforzada en cada Súper.",
+        requiredLevel = 46,
+        badge = "MAESTRO",
+        accentColor = SolarCrimson
+    ),
+    INFINITE_TITAN(
+        id = "infinite_titan",
+        title = "Titán Infinito",
+        description = "Aura máxima de Nivel 50: +45% daño, +1 corazón, -20% recarga de Impulso y +40% Súper.",
+        requiredLevel = 50,
+        badge = "NV. 50",
+        accentColor = SolarGold
     );
 
     companion object {
@@ -465,7 +553,8 @@ data class MissionDefinition(
     val storyVillainName: String? = null,
     val timeLimitSec: Int? = null,
     val prerequisiteId: String? = null,
-    val recommendedLevel: Int = chapter.coerceAtLeast(1)
+    val recommendedLevel: Int = chapter.coerceAtLeast(1),
+    val minLevel: Int = 1
 )
 
 data class StoryLine(
@@ -733,7 +822,7 @@ data class PlayerProgress(
     fun hasPower(power: PowerId): Boolean = unlockedPowerIds.contains(power.id)
 
     companion object {
-        const val MAX_POWER_LEVEL = 10
+        const val MAX_POWER_LEVEL = 50
         const val MAX_LEVEL = 50
         fun xpNeededForLevel(level: Int): Int {
             val l = level.coerceIn(1, MAX_LEVEL)

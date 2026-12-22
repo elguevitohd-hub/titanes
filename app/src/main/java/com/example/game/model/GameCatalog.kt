@@ -214,11 +214,27 @@ object GameCatalog {
             description = "Intercepta a los drones ladrones antes de que escapen con el botín.",
             district = CityDistrict.BOVEDA_AUREA,
             objectiveType = ObjectiveType.INTERCEPT_THIEVES,
-            targetCount = 8,
+            targetCount = 7,
             xpReward = 145,
-            difficulty = 2,
+            difficulty = 1,
             storyVillainName = "Saqueador Alfa",
-            timeLimitSec = 48
+            timeLimitSec = 50,
+            minLevel = 1
+        ),
+        MissionDefinition(
+            id = "side_ambush",
+            chapter = 0,
+            type = MissionType.SIDE,
+            title = "Emboscada Sombra",
+            description = "Patrulla los tejados y elimina a toda la escuadra de cazas nocturnos.",
+            district = CityDistrict.CENTRO_SOLAR,
+            objectiveType = ObjectiveType.DEFEAT_WAVE,
+            targetCount = 14,
+            xpReward = 165,
+            difficulty = 1,
+            storyVillainName = "Cazador Nocturno",
+            timeLimitSec = null,
+            minLevel = 1
         ),
         MissionDefinition(
             id = "side_cores",
@@ -229,10 +245,11 @@ object GameCatalog {
             district = CityDistrict.PUERTO_NEGRO,
             objectiveType = ObjectiveType.DESTROY_CORES,
             targetCount = 3,
-            xpReward = 175,
-            difficulty = 3,
+            xpReward = 185,
+            difficulty = 2,
             storyVillainName = "Doctor Pulso",
-            timeLimitSec = 38
+            timeLimitSec = 42,
+            minLevel = 2
         ),
         MissionDefinition(
             id = "side_civilians",
@@ -243,24 +260,11 @@ object GameCatalog {
             district = CityDistrict.TORRE_VOLTIO,
             objectiveType = ObjectiveType.PROTECT_CIVILIANS,
             targetCount = 14,
-            xpReward = 185,
-            difficulty = 3,
+            xpReward = 205,
+            difficulty = 2,
             storyVillainName = "Capitana Escarlata",
-            timeLimitSec = null
-        ),
-        MissionDefinition(
-            id = "side_ambush",
-            chapter = 0,
-            type = MissionType.SIDE,
-            title = "Emboscada Sombra",
-            description = "Patrulla los tejados y elimina a toda la escuadra de cazas nocturnos.",
-            district = CityDistrict.CENTRO_SOLAR,
-            objectiveType = ObjectiveType.DEFEAT_WAVE,
-            targetCount = 18,
-            xpReward = 165,
-            difficulty = 3,
-            storyVillainName = "Cazador Nocturno",
-            timeLimitSec = null
+            timeLimitSec = null,
+            minLevel = 3
         ),
         MissionDefinition(
             id = "side_blackmarket",
@@ -271,10 +275,11 @@ object GameCatalog {
             district = CityDistrict.PUERTO_NEGRO,
             objectiveType = ObjectiveType.INTERCEPT_THIEVES,
             targetCount = 9,
-            xpReward = 205,
+            xpReward = 230,
             difficulty = 3,
             storyVillainName = "Dron Comandante",
-            timeLimitSec = 44
+            timeLimitSec = 44,
+            minLevel = 5
         ),
         MissionDefinition(
             id = "side_reactor_storm",
@@ -285,10 +290,11 @@ object GameCatalog {
             district = CityDistrict.TORRE_VOLTIO,
             objectiveType = ObjectiveType.DESTROY_CORES,
             targetCount = 3,
-            xpReward = 225,
-            difficulty = 4,
+            xpReward = 260,
+            difficulty = 3,
             storyVillainName = "Electro-Mente",
-            timeLimitSec = 34
+            timeLimitSec = 36,
+            minLevel = 8
         ),
         MissionDefinition(
             id = "side_sky_rescue",
@@ -299,10 +305,11 @@ object GameCatalog {
             district = CityDistrict.OBSERVATORIO_NOVA,
             objectiveType = ObjectiveType.PROTECT_CIVILIANS,
             targetCount = 16,
-            xpReward = 240,
+            xpReward = 295,
             difficulty = 4,
             storyVillainName = "Titán de Hierro",
-            timeLimitSec = null
+            timeLimitSec = null,
+            minLevel = 12
         ),
         MissionDefinition(
             id = "side_elite_patrol",
@@ -313,21 +320,50 @@ object GameCatalog {
             district = CityDistrict.BOVEDA_AUREA,
             objectiveType = ObjectiveType.DEFEAT_WAVE,
             targetCount = 24,
-            xpReward = 270,
+            xpReward = 340,
             difficulty = 4,
             storyVillainName = "Emperatriz Umbra",
-            timeLimitSec = null
+            timeLimitSec = null,
+            minLevel = 18
         )
     )
 
-    fun isMainUnlocked(mission: MissionDefinition, completedMainIds: Set<String>): Boolean {
-        val req = mission.prerequisiteId ?: return true
-        return completedMainIds.contains(req)
+    fun isMainUnlocked(
+        mission: MissionDefinition,
+        completedMainIds: Set<String>,
+        playerLevel: Int = 1
+    ): Boolean {
+        val levelOk = playerLevel >= mission.recommendedLevel
+        val req = mission.prerequisiteId ?: return levelOk
+        return levelOk && completedMainIds.contains(req)
     }
 
-    fun activeSideMissions(rotationSeed: Int): List<MissionDefinition> {
+    /**
+     * Returns only main missions available at the player's current level, plus one upcoming
+     * teaser mission so the campaign expands visibly as you level up toward level 50.
+     */
+    fun visibleMainMissions(
+        completedMainIds: Set<String>,
+        playerLevel: Int
+    ): List<MissionDefinition> {
+        val available = mainMissions.filter { it.recommendedLevel <= playerLevel || completedMainIds.contains(it.id) }
+        val nextLocked = mainMissions.firstOrNull { it.recommendedLevel > playerLevel && !completedMainIds.contains(it.id) }
+        return if (nextLocked != null) available + nextLocked else available
+    }
+
+    fun activeSideMissions(rotationSeed: Int, playerLevel: Int = 1): List<MissionDefinition> {
+        val lvl = playerLevel.coerceIn(1, PlayerProgress.MAX_LEVEL)
         val districts = CityDistrict.entries
-        return sideMissionTemplates.mapIndexed { idx, template ->
+        val eligible = sideMissionTemplates.filter { it.minLevel <= lvl }
+            .ifEmpty { sideMissionTemplates.take(2) }
+        val scaledDifficulty = when {
+            lvl < 5 -> 1
+            lvl < 12 -> 2
+            lvl < 22 -> 3
+            lvl < 35 -> 4
+            else -> 5
+        }
+        return eligible.mapIndexed { idx, template ->
             val shiftedDistrict = districts[(idx + rotationSeed) % districts.size]
             val titleSuffix = when (template.id) {
                 "side_thieves" -> "Robo en ${shiftedDistrict.displayName}"
@@ -340,17 +376,34 @@ object GameCatalog {
                 "side_elite_patrol" -> "Élite en ${shiftedDistrict.displayName}"
                 else -> template.title
             }
+            val bonusTarget = when (template.objectiveType) {
+                ObjectiveType.DEFEAT_WAVE -> (lvl / 5).coerceAtMost(10)
+                ObjectiveType.INTERCEPT_THIEVES -> (lvl / 10).coerceAtMost(4)
+                ObjectiveType.PROTECT_CIVILIANS -> (lvl / 8).coerceAtMost(6)
+                ObjectiveType.DESTROY_CORES -> (lvl / 20).coerceAtMost(2)
+                ObjectiveType.DEFEAT_VILLAIN -> 0
+            }
+            val scaledXp = template.xpReward + (lvl - 1) * 18
             template.copy(
-                id = "${template.id}_$rotationSeed",
+                id = "${template.id}_${rotationSeed}_lv$lvl",
                 district = shiftedDistrict,
-                title = titleSuffix
+                title = titleSuffix,
+                targetCount = template.targetCount + bonusTarget,
+                xpReward = scaledXp,
+                difficulty = maxOf(template.difficulty, scaledDifficulty).coerceAtMost(5),
+                recommendedLevel = lvl
             )
         }
     }
 
-    fun nextRecommendedMission(completedMainIds: Set<String>): MissionDefinition {
+    fun nextRecommendedMission(
+        completedMainIds: Set<String>,
+        playerLevel: Int = 1
+    ): MissionDefinition {
         return mainMissions.firstOrNull {
-            !completedMainIds.contains(it.id) && isMainUnlocked(it, completedMainIds)
-        } ?: mainMissions.last()
+            !completedMainIds.contains(it.id) && isMainUnlocked(it, completedMainIds, playerLevel)
+        } ?: mainMissions.lastOrNull {
+            isMainUnlocked(it, completedMainIds, playerLevel)
+        } ?: mainMissions.first()
     }
 }

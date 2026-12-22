@@ -107,7 +107,7 @@ fun CityPatrolScreen(
     onToggleHaptics: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val activeMain = GameCatalog.nextRecommendedMission(progress.completedMainIds)
+    val activeMain = GameCatalog.nextRecommendedMission(progress.completedMainIds, progress.level)
     val pins = listOf(activeMain) + sideMissions
         .filter { it.district != activeMain.district }
         .distinctBy { it.district }

@@ -57,7 +57,11 @@ object MissionStoryCatalog {
     )
 
     fun storyFor(mission: MissionDefinition, hero: HeroType): MissionStory {
-        val key = mission.id.substringBeforeLast("_").takeIf { mission.type == MissionType.SIDE } ?: mission.id
+        val key = if (mission.type == MissionType.SIDE) {
+            mission.id.substringBefore("_lv").substringBeforeLast("_")
+        } else {
+            mission.id
+        }
         return when (key) {
             // ==================== 8 MAIN STORY CHAPTERS ====================
             "main_1" -> {

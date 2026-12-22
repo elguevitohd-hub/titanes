@@ -432,6 +432,17 @@ private fun PowerTreeCard(
         PowerId.HYPER_CADENCE -> Icons.Filled.Speed
         PowerId.ORBITAL_PLASMA -> Icons.Filled.AutoAwesome
         PowerId.OMEGA_ASCENSION -> Icons.Filled.Star
+        PowerId.PLASMA_OVERLOAD -> Icons.Filled.LocalFireDepartment
+        PowerId.PHASE_REFLEX -> Icons.Filled.Speed
+        PowerId.NOVA_CORE -> Icons.Filled.Shield
+        PowerId.TWIN_ORBITAL -> Icons.Filled.AutoAwesome
+        PowerId.SONIC_BARRAGE -> Icons.Filled.Speed
+        PowerId.TITAN_VITALITY -> Icons.Filled.Favorite
+        PowerId.STORM_SURGE -> Icons.Filled.Bolt
+        PowerId.APEX_BATTERY -> Icons.Filled.AutoAwesome
+        PowerId.COSMIC_AEGIS -> Icons.Filled.Shield
+        PowerId.SUPERNOVA_MASTER -> Icons.Filled.LocalFireDepartment
+        PowerId.INFINITE_TITAN -> Icons.Filled.Star
     }
 
     val borderColor = when {
