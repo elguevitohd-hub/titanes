@@ -1,0 +1,174 @@
+<resources>
+    <string name="app_name">Titanes</string>
+    <string name="menu_subtitle">DEFIENDE METRÓPOLIS</string>
+    <string name="menu_play">¡JUGAR!</string>
+    <string name="menu_patrol">¡PATRULLAR!</string>
+    <string name="menu_best_score">RÉCORD %1$d</string>
+    <string name="menu_select_hero">ELIGE TU HÉROE</string>
+    <string name="menu_heroes_info">Poderes y guía</string>
+    <string name="menu_sound_toggle">Alternar sonido</string>
+    <string name="menu_haptics_toggle">Alternar vibración</string>
+
+    <string name="nav_city">Ciudad</string>
+    <string name="nav_missions">Misiones</string>
+    <string name="nav_powers">Poderes</string>
+
+    <string name="stat_power">PODER</string>
+    <string name="stat_speed">VELOCIDAD</string>
+    <string name="stat_energy">ENERGÍA</string>
+
+    <string name="hero_solar_name">SOLARIUS</string>
+    <string name="hero_solar_role">Equilibrado • Solar</string>
+    <string name="hero_solar_attack_name">Rayos Solares</string>
+    <string name="hero_solar_attack_desc">Ráfagas gemelas de plasma dorado con gran precisión.</string>
+    <string name="hero_solar_dash_name">Carga Meteoro</string>
+    <string name="hero_solar_dash_desc">Embestida envuelta en fuego que esquiva cualquier daño.</string>
+    <string name="hero_solar_ult_name">Supernova Solar</string>
+    <string name="hero_solar_ult_desc">Onda expansiva gigante que borra proyectiles y daña a todos.</string>
+
+    <string name="hero_volt_name">CENTELLA</string>
+    <string name="hero_volt_role">Velocista • Rayo</string>
+    <string name="hero_volt_attack_name">Arcos Voltaicos</string>
+    <string name="hero_volt_attack_desc">Triple disparo eléctrico en abanico de altísima cadencia.</string>
+    <string name="hero_volt_dash_name">Salto Relámpago</string>
+    <string name="hero_volt_dash_desc">Teletransporte veloz con recarga ultracorta.</string>
+    <string name="hero_volt_ult_name">Tormenta de Rayos</string>
+    <string name="hero_volt_ult_desc">Relámpagos en cadena que fulminan a los villanos visibles.</string>
+
+    <string name="hero_nova_name">VÓRTICE</string>
+    <string name="hero_nova_role">Control • Cósmico</string>
+    <string name="hero_nova_attack_name">Orbes de Gravedad</string>
+    <string name="hero_nova_attack_desc">Esferas masivas que estallan con daño en área al impactar.</string>
+    <string name="hero_nova_dash_name">Desfase Cósmico</string>
+    <string name="hero_nova_dash_desc">Salto dimensional que deja un pulso protector atrás.</string>
+    <string name="hero_nova_ult_name">Agujero Negro</string>
+    <string name="hero_nova_ult_desc">Atrae a enemigos y proyectiles al centro antes de detonar.</string>
+
+    <string name="mission_tab_main">PRINCIPALES</string>
+    <string name="mission_tab_side">SECUNDARIAS</string>
+    <string name="mission_badge_main">PRINCIPAL</string>
+    <string name="mission_badge_side">SECUNDARIA</string>
+    <string name="mission_badge_completed">COMPLETADA</string>
+    <string name="mission_badge_locked">BLOQUEADA</string>
+    <string name="mission_launch">INICIAR MISIÓN</string>
+    <string name="mission_replay">REPETIR</string>
+    <string name="mission_reward_xp">+%1$d XP</string>
+    <string name="mission_refresh_patrol">Nueva alerta</string>
+    <string name="mission_villain_ability">HABILIDAD: %1$s</string>
+    <string name="city_patrol_title">MAPA DE PATRULLA</string>
+    <string name="city_active_alerts">%1$d ALERTAS ACTIVAS</string>
+    <string name="city_level_label">NV. %1$d</string>
+    <string name="city_xp_progress">%1$d / %2$d XP</string>
+
+    <string name="powers_title">PODERES Y PROGRESO</string>
+    <string name="powers_points_available">%1$d PTO. DE PODER</string>
+    <string name="powers_points_plural">%1$d PTOS. DE PODER</string>
+    <string name="powers_unlock">DESBLOQUEAR</string>
+    <string name="powers_unlocked">ACTIVO</string>
+    <string name="powers_req_level">Requiere Nv. %1$d</string>
+    <string name="powers_no_points">Sube de nivel</string>
+    <string name="powers_section_hero">ROSTRO DEL HÉROE</string>
+    <string name="powers_section_tree">ÁRBOL DE HABILIDADES</string>
+
+    <string name="guide_title">CÓMO JUGAR</string>
+    <string name="guide_step_move">Arrastra en la pantalla para volar y disparar automáticamente.</string>
+    <string name="guide_step_dash">Pulsa IMPULSO para esquivar ráfagas y volverte invulnerable.</string>
+    <string name="guide_step_super">Recoge orbes de energía y desata tu SÚPER al llegar al 100%.</string>
+    <string name="guide_step_missions">Completa misiones principales y crímenes para subir de nivel y desbloquear poderes.</string>
+    <string name="guide_close">ENTENDIDO</string>
+    <string name="guide_attack_label">ATAQUE</string>
+    <string name="guide_dash_label">IMPULSO</string>
+    <string name="guide_super_label">SÚPER PODER</string>
+
+    <string name="hud_wave">OLA %1$d</string>
+    <string name="hud_combo">x%1$d</string>
+    <string name="hud_pause">Pausar juego</string>
+    <string name="hud_dash">IMPULSO</string>
+    <string name="hud_super">SÚPER</string>
+    <string name="hud_super_ready">¡SÚPER!</string>
+    <string name="hud_overdrive">SOBRECARGA</string>
+    <string name="hud_shield">ESCUDO</string>
+    <string name="hud_boss_incoming">¡SUPERVILLANO!</string>
+    <string name="hud_objective_progress">%1$d / %2$d</string>
+    <string name="hud_timer">%1$ds</string>
+
+    <string name="pause_title">PAUSA</string>
+    <string name="pause_resume">CONTINUAR</string>
+    <string name="pause_restart">REINICIAR</string>
+    <string name="pause_menu">VOLVER A LA CIUDAD</string>
+    <string name="toggle_sound">Sonido</string>
+    <string name="toggle_haptics">Vibración</string>
+
+    <string name="result_victory">¡MISIÓN CUMPLIDA!</string>
+    <string name="result_defeat">¡MISIÓN CAÍDA!</string>
+    <string name="result_new_record">¡NUEVO RÉCORD!</string>
+    <string name="result_xp_earned">+%1$d XP GANADA</string>
+    <string name="result_level_up">¡SUBISTE A NIVEL %1$d!</string>
+    <string name="result_power_point">+1 Punto de Poder disponible</string>
+    <string name="result_score">PUNTOS</string>
+    <string name="result_enemies">VILLANOS</string>
+    <string name="result_combo">COMBO MÁX</string>
+    <string name="result_replay">JUGAR DE NUEVO</string>
+    <string name="result_city">IR A LA CIUDAD</string>
+    <string name="result_powers">VER PODERES</string>
+
+    <string name="open_world_btn">MUNDO ABIERTO</string>
+    <string name="open_world_enter">ENTRAR</string>
+    <string name="open_world_back">Volver al mapa</string>
+    <string name="open_world_orbs">ORBES %1$d / %2$d</string>
+    <string name="open_world_boost">IMPULSO</string>
+    <string name="open_world_hint">Arrastra para volar 360°</string>
+
+    <string name="settings_title">AJUSTES</string>
+    <string name="settings_subtitle">Audio, gráficos y accesibilidad</string>
+    <string name="settings_open">Abrir ajustes</string>
+    <string name="settings_close">Cerrar ajustes</string>
+    <string name="settings_done">LISTO</string>
+    <string name="settings_reset">RESTABLECER</string>
+    <string name="settings_section_audio">AUDIO</string>
+    <string name="settings_sound_title">Efectos de sonido</string>
+    <string name="settings_sound_desc">Disparos, explosiones y súper poderes</string>
+    <string name="settings_volume_title">Volumen de efectos</string>
+    <string name="settings_test_sound">PROBAR SONIDO</string>
+    <string name="settings_music_title">Música de fondo</string>
+    <string name="settings_music_desc">Banda sonora dinámica para intro, menús y combate</string>
+    <string name="settings_music_volume_title">Volumen de música</string>
+    <string name="settings_voices_title">Voces de personajes</string>
+    <string name="settings_voices_desc">Frases de héroes, villanos e historias en español</string>
+    <string name="settings_voices_volume_title">Volumen de voces</string>
+    <string name="settings_test_voice">PROBAR VOZ</string>
+    <string name="settings_section_graphics">GRÁFICOS Y RENDIMIENTO</string>
+    <string name="settings_quality_title">Calidad gráfica</string>
+    <string name="settings_fps_title">Límite de FPS</string>
+    <string name="settings_show_fps_title">Contador de FPS</string>
+    <string name="settings_show_fps_desc">Muestra los fotogramas por segundo en pantalla</string>
+    <string name="settings_particles_title">Partículas y chispas</string>
+    <string name="settings_particles_desc">Escombros, explosiones y estelas</string>
+    <string name="settings_bloom_title">Resplandor y brillo</string>
+    <string name="settings_bloom_desc">Iluminación luminosa aditiva (Bloom)</string>
+    <string name="settings_section_accessibility">ACCESIBILIDAD</string>
+    <string name="settings_haptics_title">Vibración háptica</string>
+    <string name="settings_haptics_desc">Respuesta táctil en golpes y poderes</string>
+    <string name="settings_reduce_motion_title">Reducir movimiento</string>
+    <string name="settings_reduce_motion_desc">Desactiva temblor y destellos de pantalla</string>
+    <string name="settings_high_contrast_title">Alto contraste</string>
+    <string name="settings_high_contrast_desc">Contornos más fuertes y mayor legibilidad</string>
+    <string name="settings_large_text_title">Texto grande</string>
+    <string name="settings_large_text_desc">Aumenta el tamaño de lectura de la interfaz</string>
+    <string name="settings_large_controls_title">Botones grandes</string>
+    <string name="settings_large_controls_desc">Agranda IMPULSO y SÚPER durante el combate</string>
+    <string name="pause_settings">AJUSTES</string>
+
+    <string name="cd_hero_portrait">Retrato de %1$s</string>
+    <string name="cd_city_backdrop">Cielo nocturno de Metrópolis</string>
+    <string name="cd_heart_full">Vida llena</string>
+    <string name="cd_heart_empty">Vida perdida</string>
+
+    <string name="intro_badge_live">METRÓPOLIS • INICIANDO</string>
+    <string name="intro_skip">SALTAR</string>
+    <string name="intro_loading_1">Cargando distritos de Metrópolis…</string>
+    <string name="intro_loading_2">Sincronizando superpoderes…</string>
+    <string name="intro_loading_3">Detectando amenazas de supervillanos…</string>
+    <string name="intro_loading_4">¡Titanes listos para patrullar!</string>
+    <string name="intro_finale_subtitle">DEFENSORES DE METRÓPOLIS</string>
+</resources>

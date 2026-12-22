@@ -1,0 +1,413 @@
+package com.example.ui.viewmodel
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.data.PreferencesRepository
+import com.example.game.audio.MusicPlayer
+import com.example.game.audio.SoundEffects
+import com.example.game.audio.VoiceManager
+import com.example.game.model.GameCatalog
+import com.example.game.model.HeroType
+import com.example.game.model.MissionDefinition
+import com.example.game.model.MissionResult
+import com.example.game.model.MissionType
+import com.example.game.model.PlayerProgress
+import com.example.game.model.PowerId
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+enum class HubTab {
+    CITY, MISSIONS, POWERS
+}
+
+data class AppUiState(
+    val progress: PlayerProgress = PlayerProgress(),
+    val activeTab: HubTab = HubTab.CITY,
+    val selectedMission: MissionDefinition = GameCatalog.mainMissions.first(),
+    val sideRotationSeed: Int = 0,
+    val activeSideMissions: List<MissionDefinition> = GameCatalog.activeSideMissions(0),
+    val runningMission: MissionDefinition? = null,
+    val runAttempt: Int = 0,
+    val isInOpenWorld: Boolean = false,
+    val collectedOrbIds: Set<Int> = emptySet(),
+    val lastOpenWorldPos: Pair<Float, Float>? = null,
+    val lastResult: MissionResult? = null,
+    val showGuideSheet: Boolean = false,
+    val showSettings: Boolean = false,
+    val showIntro: Boolean = true
+)
+
+class GameViewModel(application: Application) : AndroidViewModel(application) {
+    private val repo = PreferencesRepository(application)
+    val sfx = SoundEffects()
+    val music = MusicPlayer()
+    val voices = VoiceManager(application)
+
+    private val _uiState = MutableStateFlow(AppUiState())
+    val uiState: StateFlow<AppUiState> = _uiState.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            repo.progressFlow.collect { loaded ->
+                sfx.enabled = loaded.soundEnabled
+                sfx.volume = loaded.sfxVolume
+                music.enabled = loaded.musicEnabled
+                music.volume = loaded.musicVolume
+                voices.enabled = loaded.voicesEnabled
+                voices.volume = loaded.voicesVolume
+                _uiState.update { state ->
+                    val rec = GameCatalog.nextRecommendedMission(loaded.completedMainIds)
+                    state.copy(
+                        progress = loaded,
+                        selectedMission = if (state.runningMission == null && state.lastResult == null) {
+                            state.selectedMission.takeIf { it.type == MissionType.SIDE || GameCatalog.isMainUnlocked(it, loaded.completedMainIds) } ?: rec
+                        } else state.selectedMission
+                    )
+                }
+            }
+        }
+    }
+
+    fun selectTab(tab: HubTab) {
+        _uiState.update { it.copy(activeTab = tab) }
+    }
+
+    fun selectHero(hero: HeroType) {
+        updateProgress { it.copy(selectedHeroId = hero.id) }
+    }
+
+    fun selectMission(mission: MissionDefinition) {
+        _uiState.update { it.copy(selectedMission = mission) }
+    }
+
+    fun refreshSideMissions() {
+        _uiState.update { state ->
+            val nextSeed = state.sideRotationSeed + 1
+            val nextSide = GameCatalog.activeSideMissions(nextSeed)
+            state.copy(
+                sideRotationSeed = nextSeed,
+                activeSideMissions = nextSide,
+                selectedMission = nextSide.first()
+            )
+        }
+    }
+
+    fun startMission(mission: MissionDefinition) {
+        voices.stop()
+        _uiState.update {
+            it.copy(
+                selectedMission = mission,
+                runningMission = mission,
+                runAttempt = it.runAttempt + 1,
+                isInOpenWorld = false,
+                lastResult = null
+            )
+        }
+    }
+
+    fun enterOpenWorld() {
+        _uiState.update { it.copy(isInOpenWorld = true, runningMission = null, lastResult = null) }
+        voices.speakOpenWorldEnter(_uiState.value.progress.selectedHero)
+    }
+
+    fun exitOpenWorld(lastPos: Pair<Float, Float>) {
+        voices.stop()
+        _uiState.update { it.copy(isInOpenWorld = false, lastOpenWorldPos = lastPos) }
+    }
+
+    fun enterMissionFromWorld(mission: MissionDefinition, lastPos: Pair<Float, Float>) {
+        voices.stop()
+        _uiState.update {
+            it.copy(
+                selectedMission = mission,
+                lastOpenWorldPos = lastPos,
+                isInOpenWorld = false,
+                runningMission = mission,
+                runAttempt = it.runAttempt + 1,
+                lastResult = null
+            )
+        }
+    }
+
+    fun grantWorldXp(xpGain: Int, orbId: Int? = null) {
+        if (orbId != null) {
+            _uiState.update { it.copy(collectedOrbIds = it.collectedOrbIds + orbId) }
+            voices.speakOrbCollected()
+        }
+        var leveledUp = false
+        updateProgress { curr ->
+            var newLevel = curr.level
+            var newXp = curr.xp + xpGain
+            var newPts = curr.powerPoints
+            while (newXp >= PlayerProgress.xpNeededForLevel(newLevel)) {
+                newXp -= PlayerProgress.xpNeededForLevel(newLevel)
+                newLevel++
+                newPts++
+                leveledUp = true
+            }
+            curr.copy(level = newLevel, xp = newXp, powerPoints = newPts)
+        }
+        if (leveledUp) sfx.playUnlock()
+    }
+
+    fun exitToHub(targetTab: HubTab = HubTab.CITY) {
+        voices.stop()
+        _uiState.update {
+            it.copy(
+                runningMission = null,
+                isInOpenWorld = false,
+                lastResult = null,
+                activeTab = targetTab
+            )
+        }
+    }
+
+    fun toggleSound() {
+        updateProgress {
+            val next = !it.soundEnabled
+            sfx.enabled = next
+            it.copy(soundEnabled = next)
+        }
+    }
+
+    fun toggleHaptics() {
+        updateProgress { it.copy(hapticsEnabled = !it.hapticsEnabled) }
+    }
+
+    fun setGuideSheetVisible(visible: Boolean) {
+        _uiState.update { it.copy(showGuideSheet = visible) }
+    }
+
+    fun setSettingsVisible(visible: Boolean) {
+        _uiState.update { it.copy(showSettings = visible) }
+    }
+
+    fun finishIntro() {
+        _uiState.update { it.copy(showIntro = false) }
+    }
+
+    fun setSfxVolume(vol: Float) {
+        val clamped = vol.coerceIn(0f, 1f)
+        sfx.volume = clamped
+        updateProgress { it.copy(sfxVolume = clamped) }
+    }
+
+    fun toggleMusic() {
+        updateProgress {
+            val next = !it.musicEnabled
+            music.enabled = next
+            it.copy(musicEnabled = next)
+        }
+    }
+
+    fun setMusicVolume(vol: Float) {
+        val clamped = vol.coerceIn(0f, 1f)
+        music.volume = clamped
+        updateProgress { it.copy(musicVolume = clamped) }
+    }
+
+    fun toggleVoices() {
+        updateProgress {
+            val next = !it.voicesEnabled
+            voices.enabled = next
+            if (!next) voices.stop()
+            it.copy(voicesEnabled = next)
+        }
+    }
+
+    fun setVoicesVolume(vol: Float) {
+        val clamped = vol.coerceIn(0f, 1f)
+        voices.volume = clamped
+        updateProgress { it.copy(voicesVolume = clamped) }
+    }
+
+    fun playTestVoice() {
+        voices.speakTestVoice(_uiState.value.progress.selectedHero)
+    }
+
+    fun setGraphicsQuality(quality: com.example.game.model.GraphicsQuality) {
+        updateProgress { it.copy(graphicsQualityId = quality.id) }
+    }
+
+    fun setTargetFps(fps: Int) {
+        updateProgress { it.copy(targetFps = fps) }
+    }
+
+    fun setShowFpsCounter(enabled: Boolean) {
+        updateProgress { it.copy(showFpsCounter = enabled) }
+    }
+
+    fun setParticlesEnabled(enabled: Boolean) {
+        updateProgress { it.copy(particlesEnabled = enabled) }
+    }
+
+    fun setBloomEnabled(enabled: Boolean) {
+        updateProgress { it.copy(bloomEnabled = enabled) }
+    }
+
+    fun setReduceMotion(enabled: Boolean) {
+        updateProgress { it.copy(reduceMotion = enabled) }
+    }
+
+    fun setHighContrast(enabled: Boolean) {
+        updateProgress { it.copy(highContrast = enabled) }
+    }
+
+    fun setLargeText(enabled: Boolean) {
+        updateProgress { it.copy(largeText = enabled) }
+    }
+
+    fun setLargeControls(enabled: Boolean) {
+        updateProgress { it.copy(largeControls = enabled) }
+    }
+
+    fun playTestSound() {
+        sfx.playSuper()
+    }
+
+    fun resetSettings() {
+        sfx.enabled = true
+        sfx.volume = 0.85f
+        music.enabled = true
+        music.volume = 0.45f
+        voices.enabled = true
+        voices.volume = 0.90f
+        updateProgress {
+            it.copy(
+                soundEnabled = true,
+                sfxVolume = 0.85f,
+                musicEnabled = true,
+                musicVolume = 0.45f,
+                voicesEnabled = true,
+                voicesVolume = 0.90f,
+                graphicsQualityId = com.example.game.model.GraphicsQuality.HIGH.id,
+                targetFps = com.example.game.model.FpsOption.FPS_60.fps,
+                showFpsCounter = false,
+                particlesEnabled = true,
+                bloomEnabled = true,
+                hapticsEnabled = true,
+                reduceMotion = false,
+                highContrast = false,
+                largeText = false,
+                largeControls = false
+            )
+        }
+    }
+
+    fun unlockPower(power: PowerId) {
+        val curr = _uiState.value.progress
+        if (curr.hasPower(power)) return
+        if (curr.level < power.requiredLevel || curr.powerPoints <= 0) return
+
+        sfx.playUnlock()
+        updateProgress {
+            it.copy(
+                powerPoints = (it.powerPoints - 1).coerceAtLeast(0),
+                unlockedPowerIds = it.unlockedPowerIds + power.id
+            )
+        }
+    }
+
+    fun completeMission(
+        mission: MissionDefinition,
+        victory: Boolean,
+        score: Int,
+        enemiesDefeated: Int,
+        maxCombo: Int
+    ) {
+        val curr = _uiState.value.progress
+        val alreadyCompletedMain = mission.type == MissionType.MAIN && curr.completedMainIds.contains(mission.id)
+        val xpEarned = if (victory) {
+            if (alreadyCompletedMain) (mission.xpReward * 0.65f).toInt() else mission.xpReward + (enemiesDefeated * 3)
+        } else {
+            (enemiesDefeated * 6).coerceAtLeast(15)
+        }
+
+        var newLevel = curr.level
+        var newXp = curr.xp + xpEarned
+        var newPowerPoints = curr.powerPoints
+        var leveledUp = false
+
+        while (newXp >= PlayerProgress.xpNeededForLevel(newLevel)) {
+            newXp -= PlayerProgress.xpNeededForLevel(newLevel)
+            newLevel++
+            newPowerPoints++
+            leveledUp = true
+        }
+
+        val isNewRecord = score > curr.bestScore
+        val newBest = maxOf(curr.bestScore, score)
+        val newCompletedMain = if (victory && mission.type == MissionType.MAIN) {
+            curr.completedMainIds + mission.id
+        } else curr.completedMainIds
+        val newSideCompleted = if (victory && mission.type == MissionType.SIDE) {
+            curr.sideMissionsCompleted + 1
+        } else curr.sideMissionsCompleted
+
+        val nextProgress = curr.copy(
+            level = newLevel,
+            xp = newXp,
+            powerPoints = newPowerPoints,
+            completedMainIds = newCompletedMain,
+            sideMissionsCompleted = newSideCompleted,
+            bestScore = newBest
+        )
+
+        val result = MissionResult(
+            mission = mission,
+            hero = curr.selectedHero,
+            victory = victory,
+            score = score,
+            bestScore = newBest,
+            isNewRecord = isNewRecord,
+            enemiesDefeated = enemiesDefeated,
+            maxCombo = maxCombo,
+            xpEarned = xpEarned,
+            leveledUp = leveledUp,
+            newLevel = newLevel,
+            newPowerPoints = newPowerPoints
+        )
+
+        if (victory) sfx.playVictory()
+        val story = com.example.game.model.MissionStoryCatalog.storyFor(mission, curr.selectedHero)
+        voices.speakStoryLine(if (victory) story.victoryLine else story.defeatLine)
+
+        _uiState.update { state ->
+            val rotated = victory && mission.type == MissionType.SIDE
+            val nextSeed = if (rotated) state.sideRotationSeed + 1 else state.sideRotationSeed
+            val nextSides = if (rotated) GameCatalog.activeSideMissions(nextSeed) else state.activeSideMissions
+            val nextSelected = if (rotated && state.selectedMission.type == MissionType.SIDE) {
+                nextSides.first()
+            } else if (victory && mission.type == MissionType.MAIN) {
+                GameCatalog.nextRecommendedMission(newCompletedMain)
+            } else {
+                state.selectedMission
+            }
+            state.copy(
+                progress = nextProgress,
+                sideRotationSeed = nextSeed,
+                activeSideMissions = nextSides,
+                selectedMission = nextSelected,
+                lastResult = result
+            )
+        }
+        viewModelScope.launch { repo.saveProgress(nextProgress) }
+    }
+
+    private fun updateProgress(transform: (PlayerProgress) -> PlayerProgress) {
+        val next = transform(_uiState.value.progress)
+        _uiState.update { it.copy(progress = next) }
+        viewModelScope.launch { repo.saveProgress(next) }
+    }
+
+    override fun onCleared() {
+        music.release()
+        voices.release()
+        sfx.release()
+        super.onCleared()
+    }
+}

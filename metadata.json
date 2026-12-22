@@ -1,0 +1,6 @@
+{
+  "name": "Titanes",
+  "description": "Juego arcade de acción de superhéroes para defender Metrópolis de oleadas de villanos y jefes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
