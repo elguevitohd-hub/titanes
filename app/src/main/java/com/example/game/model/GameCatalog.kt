@@ -148,7 +148,7 @@ object GameCatalog {
             chapter = 11,
             type = MissionType.MAIN,
             title = "Juicio del Vacío",
-            description = "Batalla final definitiva: detén al Arquitecto del Vacío en el Observatorio.",
+            description = "Enfrenta al Arquitecto del Vacío en el Observatorio antes de que abra el siguiente arco.",
             district = CityDistrict.OBSERVATORIO_NOVA,
             objectiveType = ObjectiveType.DEFEAT_VILLAIN,
             targetCount = 1,
@@ -157,7 +157,53 @@ object GameCatalog {
             villain = VillainType.VOID_ARCHITECT,
             prerequisiteId = "main_10"
         )
-    )
+    ) + generateExtendedCampaignChapters()
+
+    private fun generateExtendedCampaignChapters(): List<MissionDefinition> {
+        val villains = VillainType.entries
+        val districts = CityDistrict.entries
+        val arcNames = listOf(
+            "Eco del Eclipse",
+            "Asedio Industrial",
+            "Tormenta Criogénica",
+            "Guerra del Vacío",
+            "Ascensión Final"
+        )
+        return (12..PlayerProgress.MAX_LEVEL).map { ch ->
+            val v = villains[(ch - 1) % villains.size]
+            val d = districts[(ch - 1) % districts.size]
+            val arcIdx = ((ch - 12) / 8).coerceIn(0, arcNames.lastIndex)
+            val arc = arcNames[arcIdx]
+            val diff = when {
+                ch < 16 -> 3
+                ch < 28 -> 4
+                else -> 5
+            }
+            val title = when (ch) {
+                20 -> "Crisis de la Red"
+                30 -> "Fractura de Metrópolis"
+                40 -> "Ocaso de los Titanes"
+                50 -> "Batalla Definitiva: Nivel 50"
+                else -> "$arc ${ch - 11}"
+            }
+            val desc = "${v.displayName} regresa reforzado en ${d.displayName} (Nivel $ch). ¡Su poder está sincronizado con tu nivel!"
+            MissionDefinition(
+                id = "main_$ch",
+                chapter = ch,
+                type = MissionType.MAIN,
+                title = title,
+                description = desc,
+                district = d,
+                objectiveType = ObjectiveType.DEFEAT_VILLAIN,
+                targetCount = 1,
+                xpReward = (560 + ch * 32).coerceAtMost(2400),
+                difficulty = diff,
+                villain = v,
+                prerequisiteId = "main_${ch - 1}",
+                recommendedLevel = ch
+            )
+        }
+    }
 
     val sideMissionTemplates: List<MissionDefinition> = listOf(
         MissionDefinition(

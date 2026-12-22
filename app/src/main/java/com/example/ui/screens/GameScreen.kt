@@ -143,7 +143,7 @@ fun GameScreen(
         progress.unlockedPowerIds.mapNotNull { PowerId.fromId(it) }.toSet()
     }
 
-    val engine = remember(mission.id, runAttempt, hero.id, unlockedPowers) {
+    val engine = remember(mission.id, runAttempt, hero.id, unlockedPowers, progress.level) {
         GameEngine(
             mission = mission,
             hero = hero,
@@ -270,7 +270,8 @@ fun GameScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .offset { IntOffset(shakeX.roundToInt(), shakeY.roundToInt()) }
-                .pointerInput(engine) {
+                .pointerInput(engine, showingStory) {
+                    if (showingStory) return@pointerInput
                     detectDragGestures(
                         onDragStart = { offset ->
                             engine.setDragTarget(offset.x / arenaW, (offset.y / arenaH) - 0.06f)

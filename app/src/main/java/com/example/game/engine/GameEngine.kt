@@ -240,7 +240,7 @@ class GameEngine(
                 addShockwave(player.x, player.y, 0.85f, SolarCrimson, 0.52f)
                 bullets.removeAll { !it.isPlayer }
                 spawnParticles(player.x, player.y, SolarGold, 36, 0.72f)
-                val dmg = (145 * levelDamageBonus * ultMult).toInt()
+                val dmg = (145 * scaledStats.ultDamageMult * levelDamageBonus * ultMult).toInt()
                 enemies.toList().filter { it.kind != EnemyKind.CIVILIAN_DRONE }.forEach {
                     damageEnemy(it.id, dmg, SolarGold)
                 }
@@ -249,7 +249,7 @@ class GameEngine(
                 addCallout("¡TORMENTA!", 0.5f, 0.42f, VoltCyan, isBig = true)
                 bullets.removeAll { !it.isPlayer }
                 val targets = enemies.filter { it.kind != EnemyKind.CIVILIAN_DRONE }
-                val dmg = (170 * levelDamageBonus * ultMult).toInt()
+                val dmg = (170 * scaledStats.ultDamageMult * levelDamageBonus * ultMult).toInt()
                 targets.forEach { e ->
                     addLightningArc(player.x, player.y, e.x, e.y, VoltCyan)
                     spawnParticles(e.x, e.y, VoltCyan, 14, 0.45f)
@@ -704,22 +704,24 @@ class GameEngine(
 
     private fun spawnVillain(villain: VillainType) {
         bossEnraged = false
-        val scaledBossHp = (villain.maxHp * (1.28f + (mission.difficulty - 1) * 0.10f)).toInt()
+        val syncLevel = maxOf(mission.chapter.coerceAtLeast(1), heroLevel)
+        val vStats = villain.scaledStats(syncLevel)
+        val scaledBossHp = (vStats.maxHp * (1.12f + (mission.difficulty - 1) * 0.08f)).toInt()
         enemies += EnemyEntity(
             id = nextId++,
             kind = EnemyKind.BOSS,
             x = 0.5f,
             y = -0.14f,
-            vx = 0.15f + mission.difficulty * 0.015f,
-            vy = 0.16f,
+            vx = (0.14f + mission.difficulty * 0.012f) * vStats.speedMult,
+            vy = 0.16f * vStats.speedMult.coerceAtMost(1.25f),
             hp = scaledBossHp,
             maxHp = scaledBossHp,
             radius = 0.088f,
-            fireTimer = 1.15f,
-            specialTimer = 3.2f,
+            fireTimer = (1.18f / vStats.fireRateMult).coerceAtLeast(0.75f),
+            specialTimer = (3.2f / vStats.fireRateMult).coerceAtLeast(2.2f),
             villainType = villain
         )
-        addCallout("¡${villain.displayName.uppercase()}!", 0.5f, 0.28f, villain.primaryColor, isBig = true)
+        addCallout("¡${villain.displayName.uppercase()} NV.$syncLevel!", 0.5f, 0.28f, villain.primaryColor, isBig = true)
         onBossSpawn(villain)
         screenShake = 0.45f
     }
@@ -836,7 +838,7 @@ class GameEngine(
                                 val count = 5
                                 for (k in 0 until count) {
                                     val spread = -0.34f + (k.toFloat() / (count - 1)) * 0.68f
-                                    fireEnemyBullet(x, y + 0.05f, spread, 0.42f, SolarGold, 0.015f)
+                                    fireEnemyBullet(x, y + 0.05f, spread, 0.42f * enemyBulletSpeedScale, SolarGold, 0.015f)
                                 }
                                 fireTimer = 1.65f
                             }
@@ -847,7 +849,7 @@ class GameEngine(
                                         x = x + ox,
                                         y = y + 0.05f,
                                         vx = 0f,
-                                        vy = 0.44f,
+                                        vy = 0.44f * enemyBulletSpeedScale,
                                         damage = 1,
                                         radius = 0.016f,
                                         isPlayer = false,
@@ -860,19 +862,19 @@ class GameEngine(
                                 fireTimer = 1.45f
                             }
                             VillainType.IRON_TITAN -> {
-                                fireAimedBullet(x - 0.04f, y + 0.05f, 0.44f, SolarCrimson, 0.016f)
-                                fireAimedBullet(x + 0.04f, y + 0.05f, 0.44f, SolarCrimson, 0.016f)
+                                fireAimedBullet(x - 0.04f, y + 0.05f, 0.44f * enemyBulletSpeedScale, SolarCrimson, 0.016f)
+                                fireAimedBullet(x + 0.04f, y + 0.05f, 0.44f * enemyBulletSpeedScale, SolarCrimson, 0.016f)
                                 fireTimer = 1.35f
                             }
                             VillainType.EMPRESS_UMBRA -> {
                                 for (k in -2..2) {
-                                    fireEnemyBullet(x, y + 0.05f, k * 0.16f, 0.40f, NovaMagenta, 0.015f)
+                                    fireEnemyBullet(x, y + 0.05f, k * 0.16f, 0.40f * enemyBulletSpeedScale, NovaMagenta, 0.015f)
                                 }
                                 fireTimer = 1.5f
                             }
                             VillainType.SOLAR_SENTINEL -> {
                                 for (k in -2..2) {
-                                    fireEnemyBullet(x, y + 0.05f, k * 0.18f, 0.46f, SolarGold, 0.016f)
+                                    fireEnemyBullet(x, y + 0.05f, k * 0.18f, 0.46f * enemyBulletSpeedScale, SolarGold, 0.016f)
                                 }
                                 fireTimer = 1.35f
                             }
@@ -883,7 +885,7 @@ class GameEngine(
                                         x = x + ox,
                                         y = y + 0.05f,
                                         vx = 0f,
-                                        vy = 0.45f,
+                                        vy = 0.45f * enemyBulletSpeedScale,
                                         damage = 1,
                                         radius = 0.016f,
                                         isPlayer = false,
@@ -897,19 +899,19 @@ class GameEngine(
                             }
                             VillainType.CRIMSON_OVERLORD -> {
                                 listOf(-0.08f, 0f, 0.08f).forEach { ox ->
-                                    fireAimedBullet(x + ox, y + 0.05f, 0.46f, SolarCrimson, 0.016f)
+                                    fireAimedBullet(x + ox, y + 0.05f, 0.46f * enemyBulletSpeedScale, SolarCrimson, 0.016f)
                                 }
                                 fireTimer = 1.3f
                             }
                             VillainType.OMEGA_NEXUS -> {
                                 for (k in -3..3) {
-                                    fireEnemyBullet(x, y + 0.05f, k * 0.13f, 0.44f, NovaMagenta, 0.015f)
+                                    fireEnemyBullet(x, y + 0.05f, k * 0.13f, 0.44f * enemyBulletSpeedScale, NovaMagenta, 0.015f)
                                 }
                                 fireTimer = 1.3f
                             }
                             VillainType.FROST_SPECTER -> {
                                 for (k in -2..2) {
-                                    fireEnemyBullet(x, y + 0.05f, k * 0.19f, 0.48f, Color(0xFF40C4FF), 0.015f)
+                                    fireEnemyBullet(x, y + 0.05f, k * 0.19f, 0.48f * enemyBulletSpeedScale, Color(0xFF40C4FF), 0.015f)
                                 }
                                 fireTimer = 1.25f
                             }
@@ -920,7 +922,7 @@ class GameEngine(
                                         x = x + ox,
                                         y = y + 0.05f,
                                         vx = 0f,
-                                        vy = 0.46f,
+                                        vy = 0.46f * enemyBulletSpeedScale,
                                         damage = 1,
                                         radius = 0.016f,
                                         isPlayer = false,
@@ -930,14 +932,14 @@ class GameEngine(
                                         baseX = x + ox
                                     )
                                 }
-                                fireAimedBullet(x, y + 0.05f, 0.46f, Color(0xFF00E676), 0.015f)
+                                fireAimedBullet(x, y + 0.05f, 0.46f * enemyBulletSpeedScale, Color(0xFF00E676), 0.015f)
                                 fireTimer = 1.25f
                             }
                             VillainType.VOID_ARCHITECT -> {
                                 for (k in -3..3) {
-                                    fireEnemyBullet(x, y + 0.05f, k * 0.14f, 0.46f, Color(0xFF651FFF), 0.015f)
+                                    fireEnemyBullet(x, y + 0.05f, k * 0.14f, 0.46f * enemyBulletSpeedScale, Color(0xFF651FFF), 0.015f)
                                 }
-                                fireAimedBullet(x, y + 0.06f, 0.50f, SolarCrimson, 0.017f)
+                                fireAimedBullet(x, y + 0.06f, 0.50f * enemyBulletSpeedScale, SolarCrimson, 0.017f)
                                 fireTimer = 1.2f
                             }
                         }
@@ -1368,7 +1370,7 @@ class GameEngine(
                 if (hypot(nextX - player.x, nextY - player.y) < b.radius + 0.032f) {
                     removed += b.id
                     val tookDamage = hurtPlayer()
-                    if (tookDamage && b.isEmp) {
+                    if (tookDamage && b.isEmp && phase == GamePlayPhase.ACTIVE) {
                         player = player.copy(empLockedTimer = 2.6f, dashCooldownRemaining = maxOf(player.dashCooldownRemaining, 1.8f))
                         showAlert("¡EMP! Impulso bloqueado")
                         addLightningArc(player.x - 0.05f, player.y, player.x + 0.05f, player.y, VoltCyan)

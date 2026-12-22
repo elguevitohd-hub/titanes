@@ -42,6 +42,7 @@ import com.example.ui.components.ComicPanel
 import com.example.ui.components.ComicStatBar
 import com.example.ui.components.SIDE_VILLAINS
 import com.example.ui.components.SideVillainInfo
+import com.example.ui.components.ViceGradientTitle
 import com.example.ui.components.VillainPortrait
 import com.example.ui.theme.ComicInk
 import com.example.ui.theme.EmeraldHero
@@ -54,7 +55,13 @@ import com.example.ui.theme.SurfaceCardElevated
 import com.example.ui.theme.TextMuted
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
+import com.example.ui.theme.ViceCoral
+import com.example.ui.theme.ViceHotPink
+import com.example.ui.theme.ViceMagenta
+import com.example.ui.theme.ViceSunsetGold
 import com.example.ui.theme.VoltCyan
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.unit.sp
 
 /**
  * Full rogue's gallery showcasing all 11 main supervillains and 4 side-mission villains,
@@ -77,15 +84,17 @@ fun VillainsScreen(
     ) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
+                ViceGradientTitle(
                     text = stringResource(R.string.villains_title),
                     style = MaterialTheme.typography.displayMedium,
-                    color = SolarCrimson
+                    fontSize = 38.sp,
+                    brush = Brush.verticalGradient(listOf(Color.White, ViceCoral, SolarCrimson, ViceMagenta)),
+                    shadowOffset = 3.dp
                 )
                 Text(
                     text = stringResource(R.string.villains_subtitle),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = TextSecondary
+                    color = ViceSunsetGold
                 )
             }
         }
@@ -105,6 +114,7 @@ fun VillainsScreen(
             SupervillainCard(
                 villain = villain,
                 chapter = mission?.chapter ?: 0,
+                playerLevel = progress.level,
                 unlocked = unlocked,
                 defeated = defeated,
                 onTestVoice = { onPreviewVillainVoice(villain) },
@@ -134,11 +144,14 @@ fun VillainsScreen(
 private fun SupervillainCard(
     villain: VillainType,
     chapter: Int,
+    playerLevel: Int,
     unlocked: Boolean,
     defeated: Boolean,
     onTestVoice: () -> Unit,
     onFight: () -> Unit
 ) {
+    val syncLevel = maxOf(chapter.coerceAtLeast(1), playerLevel)
+    val scaled = villain.scaledStats(syncLevel)
     ComicPanel(
         modifier = Modifier
             .fillMaxWidth()
@@ -180,7 +193,7 @@ private fun SupervillainCard(
                             contentColor = ComicInk
                         )
                         ComicBadge(
-                            text = "HP ${villain.maxHp}",
+                            text = "NV. $syncLevel • HP ${scaled.maxHp}",
                             backgroundColor = SurfaceCardElevated,
                             contentColor = TextSecondary
                         )
@@ -208,9 +221,9 @@ private fun SupervillainCard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                ComicStatBar("PODER", villain.powerStat, villain.primaryColor, Modifier.weight(1f))
-                ComicStatBar("VELOC.", villain.speedStat, VoltCyan, Modifier.weight(1f))
-                ComicStatBar("DEF.", villain.defenseStat, NovaViolet, Modifier.weight(1f))
+                ComicStatBar("PODER", scaled.powerBar, villain.primaryColor, Modifier.weight(1f))
+                ComicStatBar("VELOC.", scaled.speedBar, VoltCyan, Modifier.weight(1f))
+                ComicStatBar("DEF.", scaled.defenseBar, NovaViolet, Modifier.weight(1f))
             }
 
             Surface(

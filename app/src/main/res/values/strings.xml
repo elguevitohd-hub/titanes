@@ -179,9 +179,10 @@
     <string name="villains_subtitle">Personajes, poderes y voces únicas de cada enemigo</string>
     <string name="villains_voice_preview">PROBAR VOZ</string>
 
-    <string name="result_stats_up" formatted="false">Mejoraron: Poder (+10%), Velocidad (+4%) y Energía (+9%)</string>
+    <string name="result_stats_up" formatted="false">Mejoraron: Poder (+4%), Velocidad (+1.2%) y Energía (+2.5%)</string>
     <string name="powers_stat_base">BASE</string>
-    <string name="powers_next_level_growth">Al subir a Nv. %1$d: +10%% poder, +4%% velocidad, +9%% energía</string>
+    <string name="powers_next_level_growth">Al subir a Nv. %1$d: +4%% poder, +1.2%% velocidad, +2.5%% energía</string>
+    <string name="powers_max_level_reached">¡Poder, Velocidad y Energía al máximo (Nv. 50)!</string>
     <string name="powers_live_damage">Daño: %1$d</string>
     <string name="powers_live_dash">Impulso: %1$.1fs</string>
     <string name="powers_live_energy">Energía: +%1$d%%</string>
@@ -189,4 +190,5 @@
     <string name="rank_hard">DIFÍCIL</string>
     <string name="rank_extreme">EXTREMO</string>
     <string name="rank_nightmare">PESADILLA</string>
+    <string name="rank_cosmic">CÓSMICO</string>
 </resources>

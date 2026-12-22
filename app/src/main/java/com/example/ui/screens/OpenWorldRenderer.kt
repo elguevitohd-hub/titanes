@@ -769,7 +769,8 @@ private fun DrawScope.draw3DHero(state: OpenWorldSnapshot, animTime: Float, addB
 
     if (!sharedCam.project(pl.x, pl.y, pl.z, p1)) return
     val sc = (sharedCam.screenScaleAt(p1.depth) * 1.08f).coerceIn(0.65f, 1.7f)
-    val screenDirDeg = ((pl.angleRad - state.cameraYaw) * (180f / PI.toFloat())) + 90f
+    val screenDirRad = (pl.angleRad - state.cameraYaw) + (PI.toFloat() * 0.5f)
+    val bankDeg = sin(screenDirRad) * 28f + pl.bank * 22f
 
     // Subtle energy halo behind the hero
     drawCircle(
@@ -783,7 +784,7 @@ private fun DrawScope.draw3DHero(state: OpenWorldSnapshot, animTime: Float, addB
         blendMode = addBlend
     )
 
-    rotate(degrees = screenDirDeg * 0.42f + pl.bank * 24f, pivot = Offset(p1.x, p1.y)) {
+    rotate(degrees = bankDeg, pivot = Offset(p1.x, p1.y)) {
         // Thruster energy trail behind hero
         val flame = (26f + 12f * sin(animTime * 36f) + if (pl.boostTimer > 0f) 24f else 0f) * sc
         scratchPath.reset()

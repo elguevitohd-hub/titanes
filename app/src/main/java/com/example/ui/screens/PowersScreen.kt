@@ -55,6 +55,7 @@ import com.example.ui.components.ComicBadge
 import com.example.ui.components.ComicButton
 import com.example.ui.components.ComicPanel
 import com.example.ui.components.ComicStatBar
+import com.example.ui.components.ViceGradientTitle
 import com.example.ui.theme.ComicInk
 import com.example.ui.theme.EmeraldHero
 import com.example.ui.theme.NovaViolet
@@ -64,7 +65,13 @@ import com.example.ui.theme.SurfaceCardBorder
 import com.example.ui.theme.TextMuted
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
+import com.example.ui.theme.ViceAqua
+import com.example.ui.theme.ViceCoral
+import com.example.ui.theme.ViceHotPink
+import com.example.ui.theme.ViceSunsetGold
 import com.example.ui.theme.VoltCyan
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.sp
 
 @Composable
 fun PowersScreen(
@@ -84,15 +91,17 @@ fun PowersScreen(
     ) {
         item {
             Column {
-                Text(
+                ViceGradientTitle(
                     text = stringResource(R.string.powers_title),
                     style = MaterialTheme.typography.displayMedium,
-                    color = SolarGold
+                    fontSize = 34.sp,
+                    brush = Brush.verticalGradient(listOf(Color.White, ViceSunsetGold, ViceCoral, ViceHotPink)),
+                    shadowOffset = 3.dp
                 )
                 Text(
                     text = "Elige a tu titán y gasta tus puntos de poder",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = TextSecondary
+                    color = ViceAqua
                 )
             }
         }
@@ -166,8 +175,10 @@ fun PowersScreen(
                         Text(
                             text = if (nextPower != null) {
                                 "Siguiente poder: Nv. ${nextPower.requiredLevel} • ${nextPower.title}"
+                            } else if (progress.level < PlayerProgress.MAX_LEVEL) {
+                                "Poderes listos • Sigue subiendo hasta Nv. ${PlayerProgress.MAX_LEVEL}"
                             } else {
-                                "¡Nivel ${PlayerProgress.MAX_POWER_LEVEL} alcanzado! Todos disponibles"
+                                "¡Nivel ${PlayerProgress.MAX_LEVEL} máximo alcanzado!"
                             },
                             style = MaterialTheme.typography.labelSmall,
                             color = SolarGold
@@ -230,7 +241,7 @@ fun PowersScreen(
                             )
                         }
                         ComicBadge(
-                            text = "NV. ${progress.level}",
+                            text = "NV. ${progress.level}/${PlayerProgress.MAX_LEVEL}",
                             backgroundColor = EmeraldHero,
                             contentColor = ComicInk
                         )
@@ -295,7 +306,11 @@ fun PowersScreen(
                                 )
                             }
                             Text(
-                                text = stringResource(R.string.powers_next_level_growth, progress.level + 1),
+                                text = if (progress.level < PlayerProgress.MAX_LEVEL) {
+                                    stringResource(R.string.powers_next_level_growth, progress.level + 1)
+                                } else {
+                                    stringResource(R.string.powers_max_level_reached)
+                                },
                                 style = MaterialTheme.typography.labelSmall,
                                 color = EmeraldHero
                             )

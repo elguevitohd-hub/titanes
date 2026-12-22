@@ -61,9 +61,9 @@ class PreferencesRepository(private val context: Context) {
         val defaultEffects = !isLowEndDevice
         PlayerProgress(
             selectedHeroId = prefs[Keys.SELECTED_HERO] ?: "solarius",
-            level = prefs[Keys.LEVEL] ?: 1,
-            xp = prefs[Keys.XP] ?: 0,
-            powerPoints = prefs[Keys.POWER_POINTS] ?: 0,
+            level = (prefs[Keys.LEVEL] ?: 1).coerceIn(1, PlayerProgress.MAX_LEVEL),
+            xp = (prefs[Keys.XP] ?: 0).coerceAtLeast(0),
+            powerPoints = (prefs[Keys.POWER_POINTS] ?: 0).coerceAtLeast(0),
             unlockedPowerIds = prefs[Keys.UNLOCKED_POWERS] ?: emptySet(),
             completedMainIds = prefs[Keys.COMPLETED_MAIN] ?: emptySet(),
             sideMissionsCompleted = prefs[Keys.SIDE_COMPLETED] ?: 0,

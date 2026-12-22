@@ -431,21 +431,61 @@ object MissionStoryCatalog {
                 vVictory = "¡Todos rescatados! Hoy volviste a salvar muchas vidas.",
                 vDefeat = "El cielo es demasiado peligroso para tu patrulla."
             )
-            else -> sideStory(
-                mission, hero,
-                villainName = "Emperatriz Umbra",
-                villainColor = VillainType.EMPRESS_UMBRA.primaryColor,
-                pitch = 0.88f, rate = 0.92f,
-                vLine1 = "Envié a mis guerreros de élite para poner a prueba tu resistencia.",
-                hLine = heroReply(hero,
-                    "¡Que vengan todos! Mi fuerza crece en cada batalla.",
-                    "¡Mejor! Así gano más experiencia en menos tiempo.",
-                    "Despejaré su ejército sombrío sin dudarlo."
-                ),
-                vLine2 = "¡Que comience la cacería de élite!",
-                vVictory = "¡Escuadrón de élite derrotado! Excelente combate.",
-                vDefeat = "Aún te falta poder para desafiar a mi guardia."
-            )
+            else -> {
+                if (mission.type == MissionType.MAIN && mission.villain != null) {
+                    val v = mission.villain
+                    val ch = mission.chapter
+                    val isFinal = ch == PlayerProgress.MAX_LEVEL
+                    val vIntro = if (isFinal) {
+                        "Llegaste al Nivel 50, titán. ¡Todas las fuerzas de Metrópolis chocan aquí por última vez!"
+                    } else {
+                        "¡He evolucionado para el nivel $ch en ${mission.district.displayName}! Tu poder ya no me sorprende."
+                    }
+                    val hReply = heroReply(
+                        hero,
+                        "¡Nivel $ch o no, la luz solar de Metrópolis siempre brilla más fuerte!",
+                        "¡Más velocidad, más voltaje! Ningún nivel $ch me detiene.",
+                        "Mi energía cósmica crece contigo. Prepárate para caer, ${v.displayName}."
+                    )
+                    val vTaunt = "¡Sincronización al máximo! ¡${v.abilityName} activado!"
+                    val vVictory = heroReply(
+                        hero,
+                        "¡Capítulo $ch superado! Cada batalla nos acerca a la cima.",
+                        "¡Victoria relámpago en el nivel $ch! ¿Quién sigue?",
+                        "El equilibrio de ${mission.district.displayName} ha sido restaurado."
+                    )
+                    val vDefeat = "Te faltó nivel para superar el capítulo $ch. ¡Vuelve más fuerte!"
+                    MissionStory(
+                        villainName = v.displayName,
+                        villainTitle = if (isFinal) "NIVEL FINAL 50 • ${mission.district.displayName.uppercase()}" else "NIVEL $ch • ${mission.district.displayName.uppercase()}",
+                        villainColor = v.primaryColor,
+                        villainKey = v.id,
+                        introLines = listOf(
+                            lineVillain(v.displayName, v.primaryColor, 0.85f, 0.96f, vIntro, key = v.id),
+                            lineHero(hero, hReply),
+                            lineVillain(v.displayName, v.primaryColor, 0.85f, 0.96f, vTaunt, key = v.id)
+                        ),
+                        victoryLine = lineHero(hero, vVictory),
+                        defeatLine = lineVillain(v.displayName, v.primaryColor, 0.85f, 0.96f, vDefeat, key = v.id)
+                    )
+                } else {
+                    sideStory(
+                        mission, hero,
+                        villainName = "Emperatriz Umbra",
+                        villainColor = VillainType.EMPRESS_UMBRA.primaryColor,
+                        pitch = 0.88f, rate = 0.92f,
+                        vLine1 = "Envié a mis guerreros de élite para poner a prueba tu resistencia.",
+                        hLine = heroReply(hero,
+                            "¡Que vengan todos! Mi fuerza crece en cada batalla.",
+                            "¡Mejor! Así gano más experiencia en menos tiempo.",
+                            "Despejaré su ejército sombrío sin dudarlo."
+                        ),
+                        vLine2 = "¡Que comience la cacería de élite!",
+                        vVictory = "¡Escuadrón de élite derrotado! Excelente combate.",
+                        vDefeat = "Aún te falta poder para desafiar a mi guardia."
+                    )
+                }
+            }
         }
     }
 

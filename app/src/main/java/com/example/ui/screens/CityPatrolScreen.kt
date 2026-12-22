@@ -71,6 +71,7 @@ import com.example.game.model.PlayerProgress
 import com.example.ui.components.ComicBadge
 import com.example.ui.components.ComicButton
 import com.example.ui.components.ComicPanel
+import com.example.ui.components.ViceGradientTitle
 import com.example.ui.theme.AmberAlert
 import com.example.ui.theme.ComicInk
 import com.example.ui.theme.EmeraldHero
@@ -83,7 +84,12 @@ import com.example.ui.theme.SurfaceCard
 import com.example.ui.theme.TextMuted
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
+import com.example.ui.theme.ViceAqua
+import com.example.ui.theme.ViceCoral
+import com.example.ui.theme.ViceHotPink
+import com.example.ui.theme.ViceSunsetGold
 import com.example.ui.theme.VoltCyan
+import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 
 @Composable
@@ -120,55 +126,91 @@ fun CityPatrolScreen(
             .fillMaxSize()
             .padding(horizontal = 16.dp, vertical = 8.dp)
     ) {
-        // Header with title, hero chip, and quick toggles
+        // GTA 6 Vice-Dusk Masthead with gradient title & sleek glass action buttons
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                ViceGradientTitle(
                     text = stringResource(R.string.app_name).uppercase(),
                     style = MaterialTheme.typography.displayMedium,
-                    color = SolarGold,
-                    maxLines = 1
+                    fontSize = 38.sp,
+                    brush = Brush.verticalGradient(listOf(Color.White, ViceSunsetGold, ViceCoral, ViceHotPink)),
+                    shadowOffset = 3.dp
                 )
-                Text(
-                    text = stringResource(R.string.menu_subtitle),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = VoltCyan
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .width(14.dp)
+                            .height(2.dp)
+                            .background(Brush.horizontalGradient(listOf(ViceAqua, ViceHotPink)))
+                    )
+                    Text(
+                        text = stringResource(R.string.menu_subtitle),
+                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.8.sp),
+                        color = ViceAqua
+                    )
+                }
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(
-                    onClick = onToggleSound,
-                    modifier = Modifier.testTag("toggle_sound_button")
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Surface(
+                    color = SurfaceCard.copy(alpha = 0.72f),
+                    shape = CircleShape,
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f))
                 ) {
-                    Icon(
-                        imageVector = if (progress.soundEnabled) Icons.Filled.VolumeUp else Icons.Filled.VolumeOff,
-                        contentDescription = stringResource(R.string.menu_sound_toggle),
-                        tint = if (progress.soundEnabled) TextPrimary else TextMuted
-                    )
+                    IconButton(
+                        onClick = onToggleSound,
+                        modifier = Modifier.testTag("toggle_sound_button")
+                    ) {
+                        Icon(
+                            imageVector = if (progress.soundEnabled) Icons.Filled.VolumeUp else Icons.Filled.VolumeOff,
+                            contentDescription = stringResource(R.string.menu_sound_toggle),
+                            tint = if (progress.soundEnabled) TextPrimary else TextMuted,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
-                IconButton(
-                    onClick = onOpenGuide,
-                    modifier = Modifier.testTag("open_guide_button")
+                Surface(
+                    color = SurfaceCard.copy(alpha = 0.72f),
+                    shape = CircleShape,
+                    border = BorderStroke(1.dp, ViceAqua.copy(alpha = 0.35f))
                 ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.HelpOutline,
-                        contentDescription = stringResource(R.string.menu_heroes_info),
-                        tint = VoltCyan
-                    )
+                    IconButton(
+                        onClick = onOpenGuide,
+                        modifier = Modifier.testTag("open_guide_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.HelpOutline,
+                            contentDescription = stringResource(R.string.menu_heroes_info),
+                            tint = ViceAqua,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
-                IconButton(
-                    onClick = onOpenSettings,
-                    modifier = Modifier.testTag("open_settings_button")
+                Surface(
+                    color = SurfaceCard.copy(alpha = 0.72f),
+                    shape = CircleShape,
+                    border = BorderStroke(1.dp, ViceSunsetGold.copy(alpha = 0.45f))
                 ) {
-                    Icon(
-                        imageVector = Icons.Filled.Settings,
-                        contentDescription = stringResource(R.string.settings_open),
-                        tint = SolarGold
-                    )
+                    IconButton(
+                        onClick = onOpenSettings,
+                        modifier = Modifier.testTag("open_settings_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Settings,
+                            contentDescription = stringResource(R.string.settings_open),
+                            tint = ViceSunsetGold,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
             }
         }
@@ -256,14 +298,14 @@ fun CityPatrolScreen(
 
         Spacer(Modifier.height(10.dp))
 
-        // Interactive Patrol Map Canvas
+        // Interactive Vice-Dusk Patrol Map Canvas
         ComicPanel(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f),
             backgroundColor = NightSkyDeep,
-            borderColor = VoltCyan.copy(alpha = 0.55f),
-            borderWidth = 2.dp,
+            borderColor = ViceHotPink.copy(alpha = 0.72f),
+            borderWidth = 1.6.dp,
             shadowOffset = 4.dp
         ) {
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -274,7 +316,7 @@ fun CityPatrolScreen(
                     painter = painterResource(R.drawable.img_city_backdrop),
                     contentDescription = stringResource(R.string.cd_city_backdrop),
                     contentScale = ContentScale.Crop,
-                    alpha = 0.42f,
+                    alpha = 0.56f,
                     modifier = Modifier.fillMaxSize()
                 )
 
@@ -288,7 +330,9 @@ fun CityPatrolScreen(
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     drawRect(
                         Brush.verticalGradient(
-                            listOf(NightSkyBase.copy(alpha = 0.28f), NightSkyDeep.copy(alpha = 0.58f))
+                            0.0f to NightSkyBase.copy(alpha = 0.34f),
+                            0.55f to ViceHotPink.copy(alpha = 0.18f),
+                            1.0f to NightSkyDeep.copy(alpha = 0.72f)
                         )
                     )
                     // Subtle holographic scanlines

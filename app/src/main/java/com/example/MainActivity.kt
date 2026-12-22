@@ -15,10 +15,13 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -75,6 +78,9 @@ import com.example.ui.theme.SolarGold
 import com.example.ui.theme.SurfaceCard
 import com.example.ui.theme.TextMuted
 import com.example.ui.theme.TitanesTheme
+import com.example.ui.theme.ViceBackdropBrush
+import com.example.ui.theme.ViceSunsetGold
+import com.example.ui.theme.ViceSunsetHorizontalBrush
 import com.example.ui.viewmodel.GameViewModel
 import com.example.ui.viewmodel.HubTab
 
@@ -251,9 +257,7 @@ private fun TitanesApp(viewModel: GameViewModel = viewModel()) {
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(listOf(NightSkyBase, NightSkyDeep))
-            )
+            .background(com.example.ui.theme.ViceBackdropBrush)
     ) {
         HalftoneOverlay(modifier = Modifier.fillMaxSize())
         val isExpanded = maxWidth >= 700.dp
@@ -265,7 +269,7 @@ private fun TitanesApp(viewModel: GameViewModel = viewModel()) {
                     .windowInsetsPadding(WindowInsets.safeDrawing)
             ) {
                 NavigationRail(
-                    containerColor = SurfaceCard,
+                    containerColor = NightSkyDeep.copy(alpha = 0.90f),
                     modifier = Modifier.fillMaxHeight()
                 ) {
                     HubTab.entries.forEach { tab ->
@@ -277,8 +281,8 @@ private fun TitanesApp(viewModel: GameViewModel = viewModel()) {
                             label = { Text(tabLabel(tab), style = MaterialTheme.typography.labelSmall) },
                             colors = NavigationRailItemDefaults.colors(
                                 selectedIconColor = ComicInk,
-                                selectedTextColor = SolarGold,
-                                indicatorColor = SolarGold,
+                                selectedTextColor = com.example.ui.theme.ViceSunsetGold,
+                                indicatorColor = com.example.ui.theme.ViceSunsetGold,
                                 unselectedIconColor = TextMuted,
                                 unselectedTextColor = TextMuted
                             ),
@@ -295,23 +299,31 @@ private fun TitanesApp(viewModel: GameViewModel = viewModel()) {
                 containerColor = androidx.compose.ui.graphics.Color.Transparent,
                 contentWindowInsets = WindowInsets.safeDrawing,
                 bottomBar = {
-                    NavigationBar(containerColor = SurfaceCard) {
-                        HubTab.entries.forEach { tab ->
-                            val selected = state.activeTab == tab
-                            NavigationBarItem(
-                                selected = selected,
-                                onClick = { viewModel.selectTab(tab) },
-                                icon = { TabIcon(tab, state.progress.powerPoints) },
-                                label = { Text(tabLabel(tab), style = MaterialTheme.typography.labelSmall) },
-                                colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = ComicInk,
-                                    selectedTextColor = SolarGold,
-                                    indicatorColor = SolarGold,
-                                    unselectedIconColor = TextMuted,
-                                    unselectedTextColor = TextMuted
-                                ),
-                                modifier = Modifier.testTag("nav_${tab.name.lowercase()}")
-                            )
+                    Column {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(1.5.dp)
+                                .background(ViceSunsetHorizontalBrush)
+                        )
+                        NavigationBar(containerColor = NightSkyDeep.copy(alpha = 0.94f)) {
+                            HubTab.entries.forEach { tab ->
+                                val selected = state.activeTab == tab
+                                NavigationBarItem(
+                                    selected = selected,
+                                    onClick = { viewModel.selectTab(tab) },
+                                    icon = { TabIcon(tab, state.progress.powerPoints) },
+                                    label = { Text(tabLabel(tab), style = MaterialTheme.typography.labelSmall) },
+                                    colors = NavigationBarItemDefaults.colors(
+                                        selectedIconColor = ComicInk,
+                                        selectedTextColor = ViceSunsetGold,
+                                        indicatorColor = ViceSunsetGold,
+                                        unselectedIconColor = TextMuted,
+                                        unselectedTextColor = TextMuted
+                                    ),
+                                    modifier = Modifier.testTag("nav_${tab.name.lowercase()}")
+                                )
+                            }
                         }
                     }
                 }

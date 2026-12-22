@@ -10,15 +10,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 private val TitanesColorScheme = darkColorScheme(
-    primary = SolarGold,
+    primary = ViceSunsetGold,
     onPrimary = ComicInk,
-    primaryContainer = ColorTokens.SolarContainer,
-    onPrimaryContainer = SolarGold,
-    secondary = VoltCyan,
+    primaryContainer = ColorTokens.SunsetContainer,
+    onPrimaryContainer = ViceSunsetGold,
+    secondary = ViceAqua,
     onSecondary = ComicInk,
-    secondaryContainer = ColorTokens.VoltContainer,
-    onSecondaryContainer = VoltCyan,
-    tertiary = NovaViolet,
+    secondaryContainer = ColorTokens.AquaContainer,
+    onSecondaryContainer = ViceAqua,
+    tertiary = ViceHotPink,
     onTertiary = TextPrimary,
     background = NightSkyBase,
     onBackground = TextPrimary,
@@ -33,23 +33,23 @@ private val TitanesColorScheme = darkColorScheme(
 
 private val HighContrastColorScheme = TitanesColorScheme.copy(
     background = Color(0xFF000000),
-    surface = Color(0xFF0B0E18),
-    surfaceVariant = Color(0xFF141A2E),
+    surface = Color(0xFF0D0817),
+    surfaceVariant = Color(0xFF1A102C),
     outline = Color(0xFFFFFFFF),
     onSurface = Color(0xFFFFFFFF),
     onBackground = Color(0xFFFFFFFF),
-    onSurfaceVariant = Color(0xFFE6ECFF)
+    onSurfaceVariant = Color(0xFFF2EBFF)
 )
 
 private object ColorTokens {
-    val SolarContainer = Color(0xFF3A2C00)
-    val VoltContainer = Color(0xFF003242)
+    val SunsetContainer = Color(0xFF3E1924)
+    val AquaContainer = Color(0xFF032D36)
 }
 
 val ComicShapes = Shapes(
-    small = RoundedCornerShape(10.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(22.dp)
+    small = RoundedCornerShape(8.dp),
+    medium = RoundedCornerShape(14.dp),
+    large = RoundedCornerShape(20.dp)
 )
 
 private fun scaledTypography(scale: Float): Typography = AppTypography.copy(

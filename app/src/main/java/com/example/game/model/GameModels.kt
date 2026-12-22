@@ -37,7 +37,7 @@ enum class HeroType(
         accentColor = SolarCrimson,
         secondaryColor = Color(0xFFFF8F00),
         portraitRes = R.drawable.img_hero_solar,
-        powerStat = 0.50f,
+        powerStat = 0.25f,
         speedStat = 0.50f,
         energyStat = 0.50f,
         moveSpeed = 1.0f,
@@ -56,7 +56,7 @@ enum class HeroType(
         accentColor = VoltBlue,
         secondaryColor = Color(0xFF80F5FF),
         portraitRes = R.drawable.img_hero_volt,
-        powerStat = 0.50f,
+        powerStat = 0.25f,
         speedStat = 0.50f,
         energyStat = 0.50f,
         moveSpeed = 1.24f,
@@ -75,7 +75,7 @@ enum class HeroType(
         accentColor = NovaMagenta,
         secondaryColor = Color(0xFFE0B3FF),
         portraitRes = R.drawable.img_hero_nova,
-        powerStat = 0.50f,
+        powerStat = 0.25f,
         speedStat = 0.50f,
         energyStat = 0.50f,
         moveSpeed = 0.92f,
@@ -88,14 +88,15 @@ enum class HeroType(
     );
 
     fun scaledStats(level: Int): HeroScaledStats {
-        val lvl = level.coerceAtLeast(1)
-        val bonusSteps = (lvl - 1).coerceAtMost(14)
-        val powerMult = 1f + bonusSteps * 0.10f
-        val speedMult = (1f + bonusSteps * 0.038f).coerceAtMost(1.52f)
-        val fireIntervalMult = (1f - bonusSteps * 0.032f).coerceAtLeast(0.62f)
-        val dashCooldownMult = (1f - bonusSteps * 0.040f).coerceAtLeast(0.55f)
-        val energyChargeMult = 1f + bonusSteps * 0.09f
-        val ultDamageMult = 1f + bonusSteps * 0.12f
+        val lvl = level.coerceIn(1, PlayerProgress.MAX_LEVEL)
+        val bonusSteps = (lvl - 1).coerceIn(0, PlayerProgress.MAX_LEVEL - 1)
+        val progress = bonusSteps / (PlayerProgress.MAX_LEVEL - 1).toFloat()
+        val powerMult = 1f + bonusSteps * 0.04f
+        val speedMult = 1f + bonusSteps * 0.012f
+        val fireIntervalMult = (1f - bonusSteps * 0.009f).coerceAtLeast(0.56f)
+        val dashCooldownMult = (1f - bonusSteps * 0.010f).coerceAtLeast(0.51f)
+        val energyChargeMult = 1f + bonusSteps * 0.025f
+        val ultDamageMult = 1f + bonusSteps * 0.05f
 
         return HeroScaledStats(
             level = lvl,
@@ -108,9 +109,9 @@ enum class HeroType(
             powerBonusPct = ((powerMult - 1f) * 100f).toInt(),
             speedBonusPct = ((speedMult - 1f) * 100f).toInt(),
             energyBonusPct = ((energyChargeMult - 1f) * 100f).toInt(),
-            powerBar = (powerStat + bonusSteps * 0.05f).coerceIn(0f, 1f),
-            speedBar = (speedStat + bonusSteps * 0.045f).coerceIn(0f, 1f),
-            energyBar = (energyStat + bonusSteps * 0.048f).coerceIn(0f, 1f)
+            powerBar = (powerStat + progress * 0.75f).coerceIn(0f, 1f),
+            speedBar = (speedStat + progress * 0.50f).coerceIn(0f, 1f),
+            energyBar = (energyStat + progress * 0.50f).coerceIn(0f, 1f)
         )
     }
 
@@ -415,10 +416,39 @@ enum class VillainType(
         defenseStat = 0.96f
     );
 
+    fun scaledStats(level: Int): VillainScaledStats {
+        val lvl = level.coerceIn(1, PlayerProgress.MAX_LEVEL)
+        val bonusSteps = (lvl - 1).coerceIn(0, PlayerProgress.MAX_LEVEL - 1)
+        val progress = bonusSteps / (PlayerProgress.MAX_LEVEL - 1).toFloat()
+        val hpMult = 1f + bonusSteps * 0.065f
+        val speedMult = (1f + bonusSteps * 0.0085f).coerceAtMost(1.42f)
+        val fireRateMult = (1f + bonusSteps * 0.009f).coerceAtMost(1.45f)
+        val scaledHp = (maxHp * hpMult).toInt().coerceAtLeast(maxHp)
+        return VillainScaledStats(
+            level = lvl,
+            maxHp = scaledHp,
+            speedMult = speedMult,
+            fireRateMult = fireRateMult,
+            powerBar = (0.28f + (powerStat - 0.55f).coerceAtLeast(0f) * 0.45f + progress * 0.52f).coerceIn(0.25f, 1f),
+            speedBar = (0.36f + (speedStat - 0.50f).coerceAtLeast(0f) * 0.40f + progress * 0.44f).coerceIn(0.30f, 1f),
+            defenseBar = (0.32f + (defenseStat - 0.55f).coerceAtLeast(0f) * 0.42f + progress * 0.49f).coerceIn(0.30f, 1f)
+        )
+    }
+
     companion object {
         fun fromId(id: String): VillainType? = entries.firstOrNull { it.id == id }
     }
 }
+
+data class VillainScaledStats(
+    val level: Int,
+    val maxHp: Int,
+    val speedMult: Float,
+    val fireRateMult: Float,
+    val powerBar: Float,
+    val speedBar: Float,
+    val defenseBar: Float
+)
 
 data class MissionDefinition(
     val id: String,
@@ -430,11 +460,12 @@ data class MissionDefinition(
     val objectiveType: ObjectiveType,
     val targetCount: Int,
     val xpReward: Int,
-    val difficulty: Int, // 1..4 stars
+    val difficulty: Int, // 1..5 stars
     val villain: VillainType? = null,
     val storyVillainName: String? = null,
     val timeLimitSec: Int? = null,
-    val prerequisiteId: String? = null
+    val prerequisiteId: String? = null,
+    val recommendedLevel: Int = chapter.coerceAtLeast(1)
 )
 
 data class StoryLine(
@@ -703,7 +734,11 @@ data class PlayerProgress(
 
     companion object {
         const val MAX_POWER_LEVEL = 10
-        fun xpNeededForLevel(level: Int): Int = minOf(850, 150 + (level - 1) * 110)
+        const val MAX_LEVEL = 50
+        fun xpNeededForLevel(level: Int): Int {
+            val l = level.coerceIn(1, MAX_LEVEL)
+            return minOf(1200, 140 + (l - 1) * 42)
+        }
     }
 }
 

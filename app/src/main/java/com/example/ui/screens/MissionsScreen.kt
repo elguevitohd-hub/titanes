@@ -50,6 +50,7 @@ import com.example.game.model.PlayerProgress
 import com.example.ui.components.ComicBadge
 import com.example.ui.components.ComicButton
 import com.example.ui.components.ComicPanel
+import com.example.ui.components.ViceGradientTitle
 import com.example.ui.components.VillainPortrait
 import com.example.ui.components.resolveVillainPortraitKey
 import com.example.ui.theme.AmberAlert
@@ -65,7 +66,13 @@ import com.example.ui.theme.SurfaceCardElevated
 import com.example.ui.theme.TextMuted
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
+import com.example.ui.theme.ViceAqua
+import com.example.ui.theme.ViceCoral
+import com.example.ui.theme.ViceHotPink
+import com.example.ui.theme.ViceSunsetGold
 import com.example.ui.theme.VoltCyan
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.unit.sp
 
 @Composable
 fun MissionsScreen(
@@ -88,15 +95,17 @@ fun MissionsScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column {
-                Text(
+                ViceGradientTitle(
                     text = stringResource(R.string.nav_missions).uppercase(),
                     style = MaterialTheme.typography.displayMedium,
-                    color = SolarGold
+                    fontSize = 36.sp,
+                    brush = Brush.verticalGradient(listOf(Color.White, ViceSunsetGold, ViceCoral, ViceHotPink)),
+                    shadowOffset = 3.dp
                 )
                 Text(
                     text = "${progress.completedMainIds.size}/${GameCatalog.mainMissions.size} principales • ${progress.sideMissionsCompleted} crímenes detenidos",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = TextSecondary
+                    color = ViceAqua
                 )
             }
             if (selectedTab == 1) {
@@ -257,7 +266,8 @@ private fun MissionCard(
                         1 -> Triple(stringResource(R.string.rank_normal), EmeraldHero.copy(alpha = 0.22f), EmeraldHero)
                         2 -> Triple(stringResource(R.string.rank_hard), AmberAlert.copy(alpha = 0.24f), AmberAlert)
                         3 -> Triple(stringResource(R.string.rank_extreme), SolarCrimson.copy(alpha = 0.26f), SolarCrimson)
-                        else -> Triple(stringResource(R.string.rank_nightmare), NovaMagenta.copy(alpha = 0.28f), NovaMagenta)
+                        4 -> Triple(stringResource(R.string.rank_nightmare), NovaMagenta.copy(alpha = 0.28f), NovaMagenta)
+                        else -> Triple(stringResource(R.string.rank_cosmic), NovaViolet.copy(alpha = 0.34f), SolarGold)
                     }
                     ComicBadge(
                         text = rankText,
@@ -290,6 +300,13 @@ private fun MissionCard(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Icon(Icons.Filled.LocationOn, null, tint = TextMuted, modifier = Modifier.size(15.dp))
                     Text(mission.district.displayName, style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                }
+                if (isMain) {
+                    ComicBadge(
+                        text = "NV. ${mission.recommendedLevel}",
+                        backgroundColor = SurfaceCardElevated,
+                        contentColor = SolarGold
+                    )
                 }
                 mission.timeLimitSec?.let { secs ->
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {

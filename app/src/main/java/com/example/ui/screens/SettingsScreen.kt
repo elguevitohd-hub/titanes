@@ -61,6 +61,7 @@ import com.example.game.model.PlayerProgress
 import com.example.ui.components.ComicBadge
 import com.example.ui.components.ComicButton
 import com.example.ui.components.ComicPanel
+import com.example.ui.components.ViceGradientTitle
 import com.example.ui.theme.ComicInk
 import com.example.ui.theme.EmeraldHero
 import com.example.ui.theme.NightSkyDeep
@@ -71,7 +72,14 @@ import com.example.ui.theme.SurfaceCardBorder
 import com.example.ui.theme.TextMuted
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
+import com.example.ui.theme.ViceAqua
+import com.example.ui.theme.ViceBackdropBrush
+import com.example.ui.theme.ViceCoral
+import com.example.ui.theme.ViceHotPink
+import com.example.ui.theme.ViceSunsetGold
 import com.example.ui.theme.VoltCyan
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.unit.sp
 
 @Composable
 fun SettingsOverlay(
@@ -102,7 +110,7 @@ fun SettingsOverlay(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(NightSkyDeep.copy(alpha = 0.92f))
+            .background(ViceBackdropBrush)
             .windowInsetsPadding(WindowInsets.safeDrawing)
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -115,15 +123,17 @@ fun SettingsOverlay(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column {
-                    Text(
+                    ViceGradientTitle(
                         text = stringResource(R.string.settings_title),
                         style = MaterialTheme.typography.displayMedium,
-                        color = SolarGold
+                        fontSize = 36.sp,
+                        brush = Brush.verticalGradient(listOf(Color.White, ViceSunsetGold, ViceCoral, ViceHotPink)),
+                        shadowOffset = 3.dp
                     )
                     Text(
                         text = stringResource(R.string.settings_subtitle),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = TextSecondary
+                        color = ViceAqua
                     )
                 }
                 Surface(

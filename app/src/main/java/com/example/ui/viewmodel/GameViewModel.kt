@@ -143,11 +143,15 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             var newLevel = curr.level
             var newXp = curr.xp + xpGain
             var newPts = curr.powerPoints
-            while (newXp >= PlayerProgress.xpNeededForLevel(newLevel)) {
+            while (newLevel < PlayerProgress.MAX_LEVEL && newXp >= PlayerProgress.xpNeededForLevel(newLevel)) {
                 newXp -= PlayerProgress.xpNeededForLevel(newLevel)
                 newLevel++
                 newPts++
                 leveledUp = true
+            }
+            if (newLevel >= PlayerProgress.MAX_LEVEL) {
+                newLevel = PlayerProgress.MAX_LEVEL
+                newXp = newXp.coerceAtMost(PlayerProgress.xpNeededForLevel(newLevel))
             }
             curr.copy(level = newLevel, xp = newXp, powerPoints = newPts)
         }
@@ -340,11 +344,15 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         var newPowerPoints = curr.powerPoints
         var leveledUp = false
 
-        while (newXp >= PlayerProgress.xpNeededForLevel(newLevel)) {
+        while (newLevel < PlayerProgress.MAX_LEVEL && newXp >= PlayerProgress.xpNeededForLevel(newLevel)) {
             newXp -= PlayerProgress.xpNeededForLevel(newLevel)
             newLevel++
             newPowerPoints++
             leveledUp = true
+        }
+        if (newLevel >= PlayerProgress.MAX_LEVEL) {
+            newLevel = PlayerProgress.MAX_LEVEL
+            newXp = newXp.coerceAtMost(PlayerProgress.xpNeededForLevel(newLevel))
         }
 
         val isNewRecord = score > curr.bestScore

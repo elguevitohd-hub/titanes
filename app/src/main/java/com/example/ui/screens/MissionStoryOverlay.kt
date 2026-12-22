@@ -56,6 +56,7 @@ import com.example.game.model.MissionStory
 import com.example.ui.components.ComicBadge
 import com.example.ui.components.ComicButton
 import com.example.ui.components.ComicPanel
+import com.example.ui.components.ViceGradientTitle
 import com.example.ui.components.VillainPortrait
 import com.example.ui.components.resolveVillainPortraitKey
 import com.example.ui.theme.ComicInk
@@ -64,6 +65,10 @@ import com.example.ui.theme.SolarGold
 import com.example.ui.theme.SurfaceCard
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
+import com.example.ui.theme.ViceCoral
+import com.example.ui.theme.ViceHotPink
+import com.example.ui.theme.ViceSunsetGold
+import androidx.compose.ui.unit.sp
 
 /**
  * Comic-book pre-mission confrontation overlay featuring bespoke dialogue between
@@ -108,11 +113,10 @@ fun MissionStoryOverlay(
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    listOf(
-                        NightSkyDeep.copy(alpha = 0.72f),
-                        currentLine.accentColor.copy(alpha = 0.16f),
-                        NightSkyDeep.copy(alpha = 0.92f)
-                    )
+                    0.0f to Color(0xF0080312),
+                    0.35f to currentLine.accentColor.copy(alpha = 0.24f),
+                    0.62f to ViceHotPink.copy(alpha = 0.20f),
+                    1.0f to Color(0xFA05020C)
                 )
             )
             .clickable(onClick = advance)
@@ -198,10 +202,12 @@ fun MissionStoryOverlay(
                 )
             }
 
-            Text(
+            ViceGradientTitle(
                 text = "VS",
                 style = MaterialTheme.typography.displayMedium,
-                color = SolarGold
+                fontSize = 46.sp,
+                brush = Brush.verticalGradient(listOf(Color.White, ViceSunsetGold, ViceCoral, ViceHotPink)),
+                shadowOffset = 3.dp
             )
 
             // Bespoke unique villain character portrait

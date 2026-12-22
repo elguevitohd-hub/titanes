@@ -156,6 +156,13 @@ fun OpenWorldScreen(
     var animTime by remember { mutableFloatStateOf(0f) }
     var liveFps by remember(progress.targetFps) { mutableIntStateOf(progress.targetFps) }
 
+    LaunchedEffect(engine, isPaused) {
+        if (isPaused) {
+            engine.setJoystick(null, null)
+            snapshot = engine.snapshot()
+        }
+    }
+
     LaunchedEffect(engine, progress.targetFps, isPaused) {
         val minFrameNanos = when (progress.targetFps) {
             30 -> 32_000_000L
@@ -214,7 +221,8 @@ fun OpenWorldScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .offset { IntOffset(shakeX.roundToInt(), shakeY.roundToInt()) }
-                .pointerInput(engine) {
+                .pointerInput(engine, isPaused) {
+                    if (isPaused) return@pointerInput
                     detectDragGestures(
                         onDragStart = { start ->
                             engine.setJoystick(start.x to start.y, start.x to start.y)

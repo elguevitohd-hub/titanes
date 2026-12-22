@@ -25,6 +25,7 @@ import androidx.compose.ui.window.Dialog
 import com.example.R
 import com.example.ui.components.ComicButton
 import com.example.ui.components.ComicPanel
+import com.example.ui.components.ViceGradientTitle
 import com.example.ui.theme.ComicInk
 import com.example.ui.theme.EmeraldHero
 import com.example.ui.theme.NovaViolet
@@ -32,7 +33,12 @@ import com.example.ui.theme.SolarGold
 import com.example.ui.theme.SurfaceCard
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
+import com.example.ui.theme.ViceCoral
+import com.example.ui.theme.ViceHotPink
+import com.example.ui.theme.ViceSunsetGold
 import com.example.ui.theme.VoltCyan
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.unit.sp
 
 @Composable
 fun HeroGuideDialog(onDismiss: () -> Unit) {
@@ -50,10 +56,12 @@ fun HeroGuideDialog(onDismiss: () -> Unit) {
                     .padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text(
+                ViceGradientTitle(
                     text = stringResource(R.string.guide_title),
                     style = MaterialTheme.typography.headlineLarge,
-                    color = SolarGold
+                    fontSize = 30.sp,
+                    brush = Brush.verticalGradient(listOf(Color.White, ViceSunsetGold, ViceCoral, ViceHotPink)),
+                    shadowOffset = 2.dp
                 )
 
                 GuideStep(Icons.Filled.PanTool, VoltCyan, stringResource(R.string.guide_step_move))

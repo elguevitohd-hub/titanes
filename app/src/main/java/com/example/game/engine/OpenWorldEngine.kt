@@ -343,7 +343,7 @@ class OpenWorldEngine(
         if (drones.size < 8 && rng.nextFloat() < dt * 0.38f) {
             val dist = CityDistrict.entries[rng.nextInt(CityDistrict.entries.size)]
             val (cx, cy) = dist.worldCenter()
-            val droneHp = 84 + heroLevel * 10
+            val droneHp = 58 + heroLevel * 9
             drones += WorldDrone(
                 id = nextId++,
                 x = (cx + (rng.nextFloat() - 0.5f) * 260f).coerceIn(140f, OPEN_WORLD_SIZE - 140f),
@@ -631,7 +631,7 @@ class OpenWorldEngine(
         val list = mutableListOf<WorldDrone>()
         CityDistrict.entries.forEach { d ->
             val (cx, cy) = d.worldCenter()
-            val droneHp = 54 + (heroLevel - 1) * 8
+            val droneHp = 58 + heroLevel * 9
             list += WorldDrone(
                 id = nextId++,
                 x = (cx + 110f).coerceIn(140f, OPEN_WORLD_SIZE - 140f),
