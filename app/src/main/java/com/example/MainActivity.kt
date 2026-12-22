@@ -26,6 +26,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Assignment
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Map
+import androidx.compose.material.icons.filled.Whatshot
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
@@ -42,6 +43,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -62,6 +66,7 @@ import com.example.ui.screens.MissionsScreen
 import com.example.ui.screens.OpenWorldScreen
 import com.example.ui.screens.PowersScreen
 import com.example.ui.screens.SettingsOverlay
+import com.example.ui.screens.VillainsScreen
 import com.example.ui.theme.ComicInk
 import com.example.ui.theme.EmeraldHero
 import com.example.ui.theme.NightSkyBase
@@ -163,16 +168,19 @@ class MainActivity : ComponentActivity() {
 private fun TitanesApp(viewModel: GameViewModel = viewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
+    var isAppResumed by remember { mutableStateOf(true) }
 
-    // Pause/resume dynamic music cleanly when app moves to/from background
+    // Pause/resume dynamic music and simulation cleanly when app moves to/from background
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_PAUSE, Lifecycle.Event.ON_STOP -> {
+                    isAppResumed = false
                     viewModel.music.setPaused(true)
                     viewModel.voices.stop()
                 }
                 Lifecycle.Event.ON_RESUME -> {
+                    isAppResumed = true
                     viewModel.music.setPaused(false)
                 }
                 else -> Unit
@@ -212,6 +220,7 @@ private fun TitanesApp(viewModel: GameViewModel = viewModel()) {
                 sfx = viewModel.sfx,
                 voices = viewModel.voices,
                 lastResult = state.lastResult,
+                isAppPaused = !isAppResumed,
                 onMissionFinished = { victory, score, enemiesDefeated, maxCombo ->
                     viewModel.completeMission(runningMission, victory, score, enemiesDefeated, maxCombo)
                 },
@@ -230,7 +239,7 @@ private fun TitanesApp(viewModel: GameViewModel = viewModel()) {
                 lastPlayerPos = state.lastOpenWorldPos,
                 sfx = viewModel.sfx,
                 voices = viewModel.voices,
-                isPaused = state.showSettings,
+                isPaused = state.showSettings || !isAppResumed,
                 onExitToHub = { lastPos -> viewModel.exitOpenWorld(lastPos) },
                 onEnterMission = { mission, lastPos -> viewModel.enterMissionFromWorld(mission, lastPos) },
                 onOpenSettings = { viewModel.setSettingsVisible(true) },
@@ -381,6 +390,12 @@ private fun HubContent(
             onSelectHero = viewModel::selectHero,
             onUnlockPower = viewModel::unlockPower
         )
+        HubTab.VILLAINS -> VillainsScreen(
+            progress = state.progress,
+            onPreviewVillainVoice = viewModel::previewVillainVoice,
+            onPreviewSideVoice = viewModel::previewSideVillainVoice,
+            onLaunchMission = viewModel::startMission
+        )
     }
 }
 
@@ -390,6 +405,7 @@ private fun TabIcon(tab: HubTab, powerPoints: Int) {
         HubTab.CITY -> Icons.Filled.Map
         HubTab.MISSIONS -> Icons.Filled.Assignment
         HubTab.POWERS -> Icons.Filled.AutoAwesome
+        HubTab.VILLAINS -> Icons.Filled.Whatshot
     }
     if (tab == HubTab.POWERS && powerPoints > 0) {
         BadgedBox(badge = { Badge(containerColor = EmeraldHero, contentColor = ComicInk) { Text("$powerPoints") } }) {
@@ -405,4 +421,5 @@ private fun tabLabel(tab: HubTab): String = when (tab) {
     HubTab.CITY -> stringResource(R.string.nav_city)
     HubTab.MISSIONS -> stringResource(R.string.nav_missions)
     HubTab.POWERS -> stringResource(R.string.nav_powers)
+    HubTab.VILLAINS -> stringResource(R.string.nav_villains)
 }

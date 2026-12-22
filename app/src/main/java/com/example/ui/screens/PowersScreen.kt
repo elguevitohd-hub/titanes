@@ -64,6 +64,7 @@ import com.example.ui.theme.SurfaceCardBorder
 import com.example.ui.theme.TextMuted
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
+import com.example.ui.theme.VoltCyan
 
 @Composable
 fun PowersScreen(
@@ -198,6 +199,7 @@ fun PowersScreen(
 
         // Selected Hero Active Abilities Card
         item {
+            val scaled = selectedHero.scaledStats(progress.level)
             ComicPanel(
                 modifier = Modifier.fillMaxWidth(),
                 backgroundColor = SurfaceCard,
@@ -215,24 +217,89 @@ fun PowersScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = selectedHero.displayName,
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = selectedHero.primaryColor
-                        )
-                        Text(
-                            text = selectedHero.roleLabel,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = TextSecondary
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = selectedHero.displayName,
+                                style = MaterialTheme.typography.headlineMedium,
+                                color = selectedHero.primaryColor
+                            )
+                            Text(
+                                text = selectedHero.roleLabel,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = TextSecondary
+                            )
+                        }
+                        ComicBadge(
+                            text = "NV. ${progress.level}",
+                            backgroundColor = EmeraldHero,
+                            contentColor = ComicInk
                         )
                     }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        ComicStatBar(stringResource(R.string.stat_power), selectedHero.powerStat, selectedHero.primaryColor, Modifier.weight(1f))
-                        ComicStatBar(stringResource(R.string.stat_speed), selectedHero.speedStat, selectedHero.accentColor, Modifier.weight(1f))
-                        ComicStatBar(stringResource(R.string.stat_energy), selectedHero.energyStat, NovaViolet, Modifier.weight(1f))
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            ComicStatBar(stringResource(R.string.stat_power), scaled.powerBar, selectedHero.primaryColor)
+                            Text(
+                                text = if (scaled.powerBonusPct > 0) "+${scaled.powerBonusPct}%" else stringResource(R.string.powers_stat_base),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (scaled.powerBonusPct > 0) EmeraldHero else TextMuted
+                            )
+                        }
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            ComicStatBar(stringResource(R.string.stat_speed), scaled.speedBar, selectedHero.accentColor)
+                            Text(
+                                text = if (scaled.speedBonusPct > 0) "+${scaled.speedBonusPct}%" else stringResource(R.string.powers_stat_base),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (scaled.speedBonusPct > 0) EmeraldHero else TextMuted
+                            )
+                        }
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            ComicStatBar(stringResource(R.string.stat_energy), scaled.energyBar, NovaViolet)
+                            Text(
+                                text = if (scaled.energyBonusPct > 0) "+${scaled.energyBonusPct}%" else stringResource(R.string.powers_stat_base),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (scaled.energyBonusPct > 0) EmeraldHero else TextMuted
+                            )
+                        }
+                    }
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        color = ComicInk.copy(alpha = 0.45f),
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, SurfaceCardBorder)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.powers_live_damage, scaled.bulletDamage),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = selectedHero.primaryColor
+                                )
+                                Text(
+                                    text = stringResource(R.string.powers_live_dash, scaled.dashCooldown),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = VoltCyan
+                                )
+                                Text(
+                                    text = stringResource(R.string.powers_live_energy, scaled.energyBonusPct),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = NovaViolet
+                                )
+                            }
+                            Text(
+                                text = stringResource(R.string.powers_next_level_growth, progress.level + 1),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = EmeraldHero
+                            )
+                        }
                     }
                     Row(
                         modifier = Modifier.fillMaxWidth(),

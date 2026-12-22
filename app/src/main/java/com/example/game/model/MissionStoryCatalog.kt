@@ -34,7 +34,8 @@ object MissionStoryCatalog {
             text = text,
             accentColor = hero.primaryColor,
             pitch = p,
-            rate = r
+            rate = r,
+            speakerKey = hero.id
         )
     }
 
@@ -43,14 +44,16 @@ object MissionStoryCatalog {
         color: Color,
         pitch: Float,
         rate: Float,
-        text: String
+        text: String,
+        key: String = ""
     ): StoryLine = StoryLine(
         speakerName = name,
         speakerIsHero = false,
         text = text,
         accentColor = color,
         pitch = pitch,
-        rate = rate
+        rate = rate,
+        speakerKey = key
     )
 
     fun storyFor(mission: MissionDefinition, hero: HeroType): MissionStory {
@@ -246,7 +249,79 @@ object MissionStoryCatalog {
                         "¡SÍ! ¡Lo hicimos! La ciudad entera celebra nuestra victoria.",
                         "La paz regresa al cielo nocturno. Somos los guardianes eternos de Metrópolis."
                     )),
-                    defeatLine = lineVillain(vn, vc, 0.65f, 0.86f, "El ciclo se reinicia. Nadie puede vencer al Nexo Omega.")
+                    defeatLine = lineVillain(vn, vc, 0.65f, 0.86f, "El ciclo se reinicia. Nadie puede vencer al Nexo Omega.", key = VillainType.OMEGA_NEXUS.id)
+                )
+            }
+            "main_9" -> {
+                val v = VillainType.FROST_SPECTER
+                MissionStory(
+                    villainName = v.displayName,
+                    villainTitle = "CAPÍTULO 9 • TORRE VOLTIO",
+                    villainColor = v.primaryColor,
+                    villainKey = v.id,
+                    introLines = listOf(
+                        lineVillain(v.displayName, v.primaryColor, 1.16f, 0.84f, "Creyeron que vencer a Nexo Omega trajo la paz. Ahora sentirán el cero absoluto.", key = v.id),
+                        lineHero(hero, heroReply(hero,
+                            "¡Mi calor solar derrite cualquier ventisca! ¡Sal de ahí!",
+                            "¿Hielo sobre mis cables? ¡Voy a recalentar esta torre!",
+                            "Tu frío no detiene la atracción gravitatoria de mi cosmos."
+                        )),
+                        lineVillain(v.displayName, v.primaryColor, 1.16f, 0.84f, "¡Ventisca de cristal y EMP helado! ¡Congélate!", key = v.id)
+                    ),
+                    victoryLine = lineHero(hero, heroReply(hero,
+                        "¡Torre Voltio descongelada! Ahora reportan vapores verdes en Puerto Negro.",
+                        "¡Demasiado fría para mí! Vamos rápido a los muelles.",
+                        "El hielo se quebró. Una nueva amenaza tóxica surge en el puerto."
+                    )),
+                    defeatLine = lineVillain(v.displayName, v.primaryColor, 1.16f, 0.84f, "Metrópolis dormirá bajo el hielo eterno.", key = v.id)
+                )
+            }
+            "main_10" -> {
+                val v = VillainType.VENOM_VIPER
+                MissionStory(
+                    villainName = v.displayName,
+                    villainTitle = "CAPÍTULO 10 • PUERTO NEGRO",
+                    villainColor = v.primaryColor,
+                    villainKey = v.id,
+                    introLines = listOf(
+                        lineVillain(v.displayName, v.primaryColor, 1.38f, 1.08f, "¡Bienvenidos a mi laboratorio flotante! Mis víboras sombra ya rodean el puerto.", key = v.id),
+                        lineHero(hero, heroReply(hero,
+                            "¡No dejaré que tus toxinas lleguen a la ciudad! ¡Retrocede!",
+                            "¿Agujas ácidas? ¡A ver si alcanzan mi velocidad!",
+                            "Sellaré tus vapores en un vórtice de vacío."
+                        )),
+                        lineVillain(v.displayName, v.primaryColor, 1.38f, 1.08f, "¡Clones venenosos, ataquen sin piedad!", key = v.id)
+                    ),
+                    victoryLine = lineHero(hero, heroReply(hero,
+                        "¡Muelles purificados! Espera… el cielo sobre el Observatorio se está abriendo.",
+                        "¡Puaj, qué desastre! Corre al Observatorio, algo enorme está llegando.",
+                        "Víbora Tóxica cayó. El Arquitecto del Vacío desciende sobre la cima."
+                    )),
+                    defeatLine = lineVillain(v.displayName, v.primaryColor, 1.38f, 1.08f, "Mi veneno siempre encuentra una grieta en tu armadura.", key = v.id)
+                )
+            }
+            "main_11" -> {
+                val v = VillainType.VOID_ARCHITECT
+                MissionStory(
+                    villainName = v.displayName,
+                    villainTitle = "CAPÍTULO FINAL • OBSERVATORIO",
+                    villainColor = v.primaryColor,
+                    villainKey = v.id,
+                    introLines = listOf(
+                        lineVillain(v.displayName, v.primaryColor, 0.55f, 0.78f, "Yo moví los hilos desde las sombras. Nexo, Umbra y todos fueron solo piezas de mi plan.", key = v.id),
+                        lineHero(hero, heroReply(hero,
+                            "¡Mientras brille el sol en Metrópolis, nunca borrarás nuestro hogar!",
+                            "¡Ningún arquitecto puede rediseñar el valor de esta ciudad!",
+                            "Tu vacío es frío y egoísta. El mío protege cada vida allá abajo."
+                        )),
+                        lineVillain(v.displayName, v.primaryColor, 0.55f, 0.78f, "¡Coraza dimensional, misiles y eclipse total! ¡Desaparece!", key = v.id)
+                    ),
+                    victoryLine = lineHero(hero, heroReply(hero,
+                        "¡El Arquitecto del Vacío fue derrotado! Metrópolis entra en una era dorada.",
+                        "¡HISTÓRICO! ¡Rompimos el récord y salvamos el universo entero!",
+                        "El horizonte vuelve a brillar en calma. ¡Titanes, misión cumplida!"
+                    )),
+                    defeatLine = lineVillain(v.displayName, v.primaryColor, 0.55f, 0.78f, "El vacío reclama todo. Tu historia termina aquí.", key = v.id)
                 )
             }
 

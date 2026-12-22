@@ -21,7 +21,7 @@ enum class MusicTrack {
  * Menus, Open World flight, and Combat missions.
  */
 class MusicPlayer {
-    private val sampleRate = 22050
+    private val sampleRate = 16000
     private val lock = Object()
 
     @Volatile
@@ -106,6 +106,7 @@ class MusicPlayer {
                     .setBufferSizeInBytes(minBuf)
                     .build()
 
+                var trackPlaying = true
                 audioTrack.play()
 
                 while (running) {
@@ -113,13 +114,25 @@ class MusicPlayer {
                     val shouldPlay = enabled && !appPaused && desired != MusicTrack.NONE && volume > 0.01f
 
                     if (!shouldPlay && smoothGain < 0.005f) {
+                        if (trackPlaying) {
+                            runCatching {
+                                audioTrack.pause()
+                                audioTrack.flush()
+                            }
+                            trackPlaying = false
+                        }
                         activeTrack = desired
                         synchronized(lock) {
                             if (running && !(enabled && !appPaused && targetTrack != MusicTrack.NONE && volume > 0.01f)) {
-                                lock.wait(120L)
+                                lock.wait(250L)
                             }
                         }
                         continue
+                    }
+
+                    if (!trackPlaying && shouldPlay) {
+                        runCatching { audioTrack.play() }
+                        trackPlaying = true
                     }
 
                     if (desired != activeTrack && smoothGain < 0.04f) {

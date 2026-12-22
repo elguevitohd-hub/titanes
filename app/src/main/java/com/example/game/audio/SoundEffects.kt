@@ -18,9 +18,9 @@ import kotlin.math.sin
  */
 class SoundEffects {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val sampleRate = 22050
+    private val sampleRate = 16000
     private val activeTracks = AtomicInteger(0)
-    private val maxActiveTracks = 8
+    private val maxActiveTracks = 6
 
     @Volatile
     var enabled: Boolean = true

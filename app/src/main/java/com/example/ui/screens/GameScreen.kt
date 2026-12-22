@@ -127,6 +127,7 @@ fun GameScreen(
     sfx: SoundEffects,
     voices: VoiceManager,
     lastResult: MissionResult?,
+    isAppPaused: Boolean = false,
     onMissionFinished: (victory: Boolean, score: Int, enemiesDefeated: Int, maxCombo: Int) -> Unit,
     onReplay: () -> Unit,
     onExitToCity: () -> Unit,
@@ -183,8 +184,8 @@ fun GameScreen(
     var reportedFinish by remember(engine) { mutableStateOf(false) }
     var liveFps by remember(progress.targetFps) { mutableIntStateOf(progress.targetFps) }
 
-    // Real-time game loop honoring selected FPS limit (30 / 60 / MAX)
-    LaunchedEffect(engine, progress.targetFps, showingStory) {
+    // Real-time game loop honoring selected FPS limit (30 / 60 / MAX) and app lifecycle
+    LaunchedEffect(engine, progress.targetFps, showingStory, isAppPaused) {
         val minFrameNanos = when (progress.targetFps) {
             30 -> 32_000_000L
             60 -> 15_500_000L
@@ -205,6 +206,9 @@ fun GameScreen(
                 }
                 val dt = ((nanos - lastNanos) / 1_000_000_000f).coerceIn(0f, 0.05f)
                 lastNanos = nanos
+                if (isAppPaused) {
+                    return@withFrameNanos
+                }
                 framesInWindow++
                 val windowElapsed = nanos - fpsWindowStart
                 if (windowElapsed >= 500_000_000L) {
@@ -852,6 +856,11 @@ private fun ResultOverlay(
                                 text = stringResource(R.string.result_power_point),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = EmeraldHero
+                            )
+                            Text(
+                                text = stringResource(R.string.result_stats_up),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = VoltCyan
                             )
                         }
                     }

@@ -69,12 +69,21 @@ class GameEngine(
     private val hasOrbitalPlasma = unlockedPowers.contains(PowerId.ORBITAL_PLASMA)
     private val hasOmegaAscension = unlockedPowers.contains(PowerId.OMEGA_ASCENSION)
 
-    private val levelDamageBonus = (1f + (heroLevel - 1) * 0.08f) * if (hasOmegaAscension) 1.25f else 1f
-    private val effectiveDashCooldown = hero.dashCooldown * if (hasLaunchShield) 0.75f else 1f
+    private val scaledStats = hero.scaledStats(heroLevel)
+    private val levelDamageBonus = if (hasOmegaAscension) 1.25f else 1f
+    private val effectiveDashCooldown = scaledStats.dashCooldown * if (hasLaunchShield) 0.75f else 1f
     private val magnetRadius = if (hasEnergyMagnet) 0.34f else 0.14f
-    private val energyChargeMult = if (hasEnergyMagnet) 1.32f else 1.0f
+    private val energyChargeMult = scaledStats.energyChargeMult * if (hasEnergyMagnet) 1.32f else 1.0f
     private val bulletSpeedMult = if (hasHyperCadence) 1.18f else 1.0f
     private val cadenceMult = if (hasHyperCadence) 0.75f else 1.0f
+
+    // Stronger scaling enemy threat across ALL missions (main & side)
+    private val diffMult = 1f + (mission.difficulty - 1) * 0.22f
+    private val chapterBonus = if (mission.chapter > 0) (mission.chapter - 1) * 0.09f else 0.18f
+    private val enemyHpScale = (1.22f + chapterBonus) * (1f + (mission.difficulty - 1) * 0.16f)
+    private val enemyBulletSpeedScale = (1.14f + (mission.difficulty - 1) * 0.09f).coerceAtMost(1.52f)
+    private var hazardTimer = (6.8f - mission.difficulty * 0.65f).coerceAtLeast(3.8f)
+    private var bossEnraged = false
 
     private var orbitalFireTimer = 0.7f
     private var omegaShieldTimer = 18f
@@ -254,7 +263,7 @@ class GameEngine(
                 addCallout("¡AGUJERO NEGRO!", 0.5f, 0.38f, NovaMagenta, isBig = true)
                 blackHole = BlackHoleEntity(x = 0.5f, y = 0.42f, life = 2.6f, maxLife = 2.6f)
                 addShockwave(0.5f, 0.42f, 0.65f, NovaViolet, 0.75f)
-                val dmg = (110 * levelDamageBonus * ultMult).toInt()
+                val dmg = (110 * scaledStats.ultDamageMult * levelDamageBonus * ultMult).toInt()
                 enemies.toList().filter { it.kind != EnemyKind.CIVILIAN_DRONE }.forEach {
                     damageEnemy(it.id, dmg, NovaViolet)
                 }
@@ -308,7 +317,7 @@ class GameEngine(
     private fun updatePlayer(dt: Float) {
         val dx = player.targetX - player.x
         val dy = player.targetY - player.y
-        val lerpSpeed = (if (player.dashTimer > 0f) 18f else 11.5f) * hero.moveSpeed
+        val lerpSpeed = (if (player.dashTimer > 0f) 18.5f else 11.8f) * scaledStats.moveSpeed
         val moveX = dx * (lerpSpeed * dt).coerceAtMost(1f)
         val moveY = dy * (lerpSpeed * dt).coerceAtMost(1f)
         val newX = (player.x + moveX).coerceIn(0.08f, 0.92f)
@@ -375,7 +384,7 @@ class GameEngine(
                         y = oy,
                         vx = (tdx / tDist) * 1.15f * bulletSpeedMult,
                         vy = (tdy / tDist) * 1.15f * bulletSpeedMult,
-                        damage = (hero.bulletDamage * 1.35f * levelDamageBonus).toInt(),
+                        damage = (scaledStats.bulletDamage * 1.35f * levelDamageBonus).toInt(),
                         radius = 0.014f,
                         isPlayer = true,
                         color = NovaViolet
@@ -391,14 +400,14 @@ class GameEngine(
 
         // Auto-fire
         if (player.fireCooldown <= 0f) {
-            val interval = hero.fireInterval * cadenceMult * if (player.overdriveTimer > 0f) 0.56f else 1.0f
+            val interval = scaledStats.fireInterval * cadenceMult * if (player.overdriveTimer > 0f) 0.56f else 1.0f
             player = player.copy(fireCooldown = interval)
             fireHeroWeapons()
         }
     }
 
     private fun fireHeroWeapons() {
-        val baseDmg = (hero.bulletDamage * levelDamageBonus).toInt()
+        val baseDmg = (scaledStats.bulletDamage * levelDamageBonus).toInt()
         when (hero) {
             HeroType.SOLARIUS -> {
                 val offsets = if (hasReinforcedShot) listOf(-0.032f, 0f, 0.032f) else listOf(-0.022f, 0.022f)
@@ -467,7 +476,7 @@ class GameEngine(
             spawnParticles(bh.x, bh.y, NovaMagenta, 30, 0.65f)
             onExplosion()
             screenShake = maxOf(screenShake, 0.55f)
-            val detDmg = (85 * levelDamageBonus * if (hasTitanFury) 1.35f else 1f).toInt()
+            val detDmg = (85 * scaledStats.ultDamageMult * levelDamageBonus * if (hasTitanFury) 1.35f else 1f).toInt()
             enemies.toList().filter { it.kind != EnemyKind.CIVILIAN_DRONE }.forEach {
                 if (hypot(it.x - bh.x, it.y - bh.y) < 0.45f) damageEnemy(it.id, detDmg, NovaMagenta)
             }
@@ -490,18 +499,54 @@ class GameEngine(
     }
 
     private fun updateSpawning(dt: Float) {
+        // Periodic tactical hazard missile barrage on difficulty >= 2 to keep combat tense
+        if (mission.difficulty >= 2) {
+            hazardTimer -= dt
+            if (hazardTimer <= 0f) {
+                val missiles = if (mission.difficulty >= 4) 3 else 2
+                showAlert("¡Alerta aérea!")
+                repeat(missiles) { idx ->
+                    val mx = (player.x + (idx - (missiles - 1) / 2f) * 0.22f + (rng.nextFloat() - 0.5f) * 0.06f)
+                        .coerceIn(0.10f, 0.90f)
+                    bullets += BulletEntity(
+                        id = nextId++,
+                        x = mx,
+                        y = -0.02f,
+                        vx = 0f,
+                        vy = 0.44f * enemyBulletSpeedScale,
+                        damage = 1,
+                        radius = 0.021f,
+                        isPlayer = false,
+                        color = SolarCrimson,
+                        isMissile = true
+                    )
+                }
+                hazardTimer = (7.2f - mission.difficulty * 0.8f).coerceAtLeast(3.8f)
+            }
+        }
+
+        val maxEnemies = (4 + mission.difficulty).coerceAtMost(8)
+        val requiredPreBoss = 5 + (mission.difficulty / 2)
+
         when (mission.objectiveType) {
             ObjectiveType.DEFEAT_VILLAIN -> {
                 if (!bossSpawned) {
                     spawnTimer -= dt
-                    if (spawnTimer <= 0f && enemies.count { it.kind != EnemyKind.CIVILIAN_DRONE } < 4) {
+                    if (spawnTimer <= 0f && enemies.count { it.kind != EnemyKind.CIVILIAN_DRONE } < maxEnemies - 1) {
                         spawnStandardEnemy()
-                        spawnTimer = 1.4f
+                        spawnTimer = (1.22f - mission.difficulty * 0.12f).coerceAtLeast(0.72f)
                     }
-                    if (preBossKills >= 5) {
+                    if (preBossKills >= requiredPreBoss) {
                         bossSpawned = true
                         bossBannerTimer = 2.4f
                         mission.villain?.let { spawnVillain(it) }
+                    }
+                } else {
+                    // Reinforce boss fights with occasional escort drones
+                    spawnTimer -= dt
+                    if (spawnTimer <= 0f && enemies.count { it.kind != EnemyKind.BOSS && it.kind != EnemyKind.CIVILIAN_DRONE } < 2 + mission.difficulty / 2) {
+                        spawnScout(rng.nextFloat() * 0.72f + 0.14f)
+                        spawnTimer = (4.6f - mission.difficulty * 0.45f).coerceAtLeast(2.6f)
                     }
                 }
             }
@@ -509,39 +554,39 @@ class GameEngine(
                 spawnTimer -= dt
                 val remaining = mission.targetCount - objectiveProgress
                 val activeEnemies = enemies.count { it.kind != EnemyKind.CIVILIAN_DRONE }
-                if (spawnTimer <= 0f && activeEnemies < 5 && activeEnemies < remaining) {
+                if (spawnTimer <= 0f && activeEnemies < maxEnemies && activeEnemies < remaining) {
                     spawnStandardEnemy()
-                    spawnTimer = 1.15f
+                    spawnTimer = (1.0f - mission.difficulty * 0.10f).coerceAtLeast(0.58f)
                 }
             }
             ObjectiveType.INTERCEPT_THIEVES -> {
                 spawnTimer -= dt
                 val activeThieves = enemies.count { it.kind == EnemyKind.THIEF_DRONE }
-                if (spawnTimer <= 0f && activeThieves < 2 && objectiveProgress + activeThieves < mission.targetCount) {
+                if (spawnTimer <= 0f && activeThieves < 2 + (mission.difficulty / 3) && objectiveProgress + activeThieves < mission.targetCount) {
                     spawnThiefDrone()
-                    spawnTimer = 2.2f
+                    spawnTimer = (2.0f - mission.difficulty * 0.12f).coerceAtLeast(1.35f)
                 }
-                if (rng.nextFloat() < dt * 0.35f && enemies.count { it.kind == EnemyKind.SCOUT_DRONE } < 2) {
+                if (rng.nextFloat() < dt * (0.45f + mission.difficulty * 0.08f) && enemies.count { it.kind == EnemyKind.SCOUT_DRONE } < 3) {
                     spawnScout(rng.nextFloat() * 0.7f + 0.15f)
                 }
             }
             ObjectiveType.DESTROY_CORES -> {
                 spawnTimer -= dt
-                if (spawnTimer <= 0f && enemies.count { it.kind == EnemyKind.SCOUT_DRONE || it.kind == EnemyKind.HEAVY_GUNNER } < 3) {
+                if (spawnTimer <= 0f && enemies.count { it.kind == EnemyKind.SCOUT_DRONE || it.kind == EnemyKind.HEAVY_GUNNER } < 3 + mission.difficulty / 2) {
                     spawnStandardEnemy()
-                    spawnTimer = 2.0f
+                    spawnTimer = (1.75f - mission.difficulty * 0.15f).coerceAtLeast(1.05f)
                 }
             }
             ObjectiveType.PROTECT_CIVILIANS -> {
                 spawnTimer -= dt
-                if (spawnTimer <= 0f && enemies.count { it.kind != EnemyKind.CIVILIAN_DRONE } < 4) {
+                if (spawnTimer <= 0f && enemies.count { it.kind != EnemyKind.CIVILIAN_DRONE } < maxEnemies - 1) {
                     spawnStandardEnemy()
-                    spawnTimer = 1.35f
+                    spawnTimer = (1.15f - mission.difficulty * 0.11f).coerceAtLeast(0.68f)
                 }
                 civilianSpawnTimer -= dt
                 if (civilianSpawnTimer <= 0f && enemies.count { it.kind == EnemyKind.CIVILIAN_DRONE } < 2 && civiliansAlive > 0) {
                     spawnCivilianDrone(rng.nextFloat() * 0.6f + 0.2f, -0.06f)
-                    civilianSpawnTimer = 6.5f
+                    civilianSpawnTimer = 6.0f
                 }
             }
         }
@@ -552,70 +597,80 @@ class GameEngine(
         val roll = rng.nextFloat()
         val x = rng.nextFloat() * 0.78f + 0.11f
         when {
-            roll < 0.22f + diff * 0.05f -> enemies += EnemyEntity(
-                id = nextId++,
-                kind = EnemyKind.HEAVY_GUNNER,
-                x = x,
-                y = -0.07f,
-                vx = 0f,
-                vy = 0.08f,
-                hp = 58 + diff * 18,
-                maxHp = 58 + diff * 18,
-                radius = 0.052f,
-                fireTimer = 1.25f,
-                phaseOffset = rng.nextFloat() * 6f
-            )
-            roll < 0.44f + diff * 0.06f -> enemies += EnemyEntity(
-                id = nextId++,
-                kind = EnemyKind.SHADOW_DIVER,
-                x = x,
-                y = -0.07f,
-                vx = 0f,
-                vy = 0.22f,
-                hp = 34 + diff * 10,
-                maxHp = 34 + diff * 10,
-                radius = 0.038f,
-                fireTimer = 1.9f,
-                phaseOffset = rng.nextFloat() * 6f
-            )
+            roll < 0.24f + diff * 0.06f -> {
+                val hp = ((68 + diff * 24) * enemyHpScale).toInt()
+                enemies += EnemyEntity(
+                    id = nextId++,
+                    kind = EnemyKind.HEAVY_GUNNER,
+                    x = x,
+                    y = -0.07f,
+                    vx = 0f,
+                    vy = 0.095f * diffMult.coerceAtMost(1.35f),
+                    hp = hp,
+                    maxHp = hp,
+                    radius = 0.052f,
+                    fireTimer = (1.05f - diff * 0.08f).coerceAtLeast(0.65f),
+                    phaseOffset = rng.nextFloat() * 6f
+                )
+            }
+            roll < 0.50f + diff * 0.06f -> {
+                val hp = ((40 + diff * 14) * enemyHpScale).toInt()
+                enemies += EnemyEntity(
+                    id = nextId++,
+                    kind = EnemyKind.SHADOW_DIVER,
+                    x = x,
+                    y = -0.07f,
+                    vx = 0f,
+                    vy = 0.25f * diffMult.coerceAtMost(1.38f),
+                    hp = hp,
+                    maxHp = hp,
+                    radius = 0.038f,
+                    fireTimer = 1.6f,
+                    phaseOffset = rng.nextFloat() * 6f
+                )
+            }
             else -> spawnScout(x)
         }
     }
 
     private fun spawnScout(x: Float) {
         val diff = mission.difficulty
+        val hp = ((30 + diff * 11) * enemyHpScale).toInt()
         enemies += EnemyEntity(
             id = nextId++,
             kind = EnemyKind.SCOUT_DRONE,
             x = x,
             y = -0.06f,
             vx = 0f,
-            vy = 0.14f + rng.nextFloat() * 0.05f,
-            hp = 24 + diff * 8,
-            maxHp = 24 + diff * 8,
+            vy = (0.16f + rng.nextFloat() * 0.06f) * diffMult.coerceAtMost(1.32f),
+            hp = hp,
+            maxHp = hp,
             radius = 0.036f,
-            fireTimer = 1.4f + rng.nextFloat() * 0.8f,
+            fireTimer = (1.15f - diff * 0.10f).coerceAtLeast(0.65f) + rng.nextFloat() * 0.45f,
             phaseOffset = rng.nextFloat() * 6.28f
         )
     }
 
     private fun spawnThiefDrone() {
         val fromLeft = rng.nextBoolean()
+        val speed = (0.19f + mission.difficulty * 0.015f).coerceAtMost(0.27f)
+        val hp = ((66 + mission.difficulty * 18) * enemyHpScale).toInt()
         enemies += EnemyEntity(
             id = nextId++,
             kind = EnemyKind.THIEF_DRONE,
             x = if (fromLeft) -0.05f else 1.05f,
-            y = 0.24f + rng.nextFloat() * 0.24f,
-            vx = if (fromLeft) 0.16f else -0.16f,
-            vy = -0.015f,
-            hp = 52 + mission.difficulty * 12,
-            maxHp = 52 + mission.difficulty * 12,
+            y = 0.22f + rng.nextFloat() * 0.24f,
+            vx = if (fromLeft) speed else -speed,
+            vy = -0.018f,
+            hp = hp,
+            maxHp = hp,
             radius = 0.044f,
-            fireTimer = 2.6f
+            fireTimer = 2.0f
         )
     }
 
     private fun spawnPlasmaCores() {
+        val hp = ((210 + mission.difficulty * 42) * enemyHpScale).toInt()
         listOf(0.24f to 0.26f, 0.50f to 0.20f, 0.76f to 0.26f).forEachIndexed { idx, (cx, cy) ->
             enemies += EnemyEntity(
                 id = nextId++,
@@ -624,10 +679,10 @@ class GameEngine(
                 y = cy,
                 vx = 0f,
                 vy = 0f,
-                hp = 170 + mission.difficulty * 30,
-                maxHp = 170 + mission.difficulty * 30,
+                hp = hp,
+                maxHp = hp,
                 radius = 0.058f,
-                fireTimer = 1.8f + idx * 0.6f,
+                fireTimer = 1.35f + idx * 0.45f,
                 phaseOffset = idx * 1.4f
             )
         }
@@ -648,18 +703,20 @@ class GameEngine(
     }
 
     private fun spawnVillain(villain: VillainType) {
+        bossEnraged = false
+        val scaledBossHp = (villain.maxHp * (1.28f + (mission.difficulty - 1) * 0.10f)).toInt()
         enemies += EnemyEntity(
             id = nextId++,
             kind = EnemyKind.BOSS,
             x = 0.5f,
             y = -0.14f,
-            vx = 0.12f,
-            vy = 0.14f,
-            hp = villain.maxHp,
-            maxHp = villain.maxHp,
+            vx = 0.15f + mission.difficulty * 0.015f,
+            vy = 0.16f,
+            hp = scaledBossHp,
+            maxHp = scaledBossHp,
             radius = 0.088f,
-            fireTimer = 1.4f,
-            specialTimer = 4.0f,
+            fireTimer = 1.15f,
+            specialTimer = 3.2f,
             villainType = villain
         )
         addCallout("¡${villain.displayName.uppercase()}!", 0.5f, 0.28f, villain.primaryColor, isBig = true)
@@ -687,33 +744,34 @@ class GameEngine(
 
             when (e.kind) {
                 EnemyKind.SCOUT_DRONE -> {
-                    x += sin(age * 2.5f + e.phaseOffset) * dt * 0.16f
+                    x += sin(age * 2.9f + e.phaseOffset) * dt * 0.20f
                     y += vy * dt
                     if (fireTimer <= 0f && y > 0.08f && y < 0.72f) {
-                        fireEnemyBullet(x, y + 0.03f, 0f, 0.46f, DangerRed, 0.013f)
-                        fireTimer = 2.0f + rng.nextFloat() * 0.8f
+                        fireAimedBullet(x, y + 0.03f, 0.44f * enemyBulletSpeedScale, DangerRed, 0.013f)
+                        fireTimer = (1.55f - mission.difficulty * 0.10f).coerceAtLeast(0.95f) + rng.nextFloat() * 0.5f
                     }
                     if (y > 1.12f) toRemove += e.id
                 }
                 EnemyKind.HEAVY_GUNNER -> {
-                    y = if (y < 0.26f + (e.phaseOffset % 0.18f)) y + vy * dt else y + sin(age * 1.4f) * dt * 0.04f
-                    x += sin(age * 1.1f + e.phaseOffset) * dt * 0.08f
+                    y = if (y < 0.26f + (e.phaseOffset % 0.18f)) y + vy * dt else y + sin(age * 1.6f) * dt * 0.05f
+                    x += sin(age * 1.3f + e.phaseOffset) * dt * 0.11f
                     if (fireTimer <= 0f && y > 0.06f) {
-                        fireEnemyBullet(x, y + 0.04f, -0.14f, 0.42f, AmberAlert, 0.016f)
-                        fireEnemyBullet(x, y + 0.04f, 0.14f, 0.42f, AmberAlert, 0.016f)
-                        fireTimer = 1.9f
+                        fireEnemyBullet(x, y + 0.04f, -0.16f, 0.40f * enemyBulletSpeedScale, AmberAlert, 0.016f)
+                        fireEnemyBullet(x, y + 0.04f, 0f, 0.43f * enemyBulletSpeedScale, AmberAlert, 0.016f)
+                        fireEnemyBullet(x, y + 0.04f, 0.16f, 0.40f * enemyBulletSpeedScale, AmberAlert, 0.016f)
+                        fireTimer = (1.55f - mission.difficulty * 0.09f).coerceAtLeast(1.05f)
                     }
                 }
                 EnemyKind.SHADOW_DIVER -> {
                     val targetDx = (player.x - x)
-                    vx = (vx + targetDx * dt * 0.8f).coerceIn(-0.28f, 0.28f)
+                    vx = (vx + targetDx * dt * 1.35f).coerceIn(-0.36f, 0.36f)
                     x += vx * dt
                     y += vy * dt
                     if (y > 1.12f) toRemove += e.id
                 }
                 EnemyKind.THIEF_DRONE -> {
                     x += vx * dt
-                    y += sin(age * 3.8f) * dt * 0.08f + vy * dt
+                    y += sin(age * 4.2f) * dt * 0.10f + vy * dt
                     if (x < -0.14f || x > 1.14f) {
                         escapedThieves++
                         addCallout("¡ESCAPÓ!", x.coerceIn(0.18f, 0.82f), y.coerceIn(0.2f, 0.6f), DangerRed)
@@ -721,13 +779,13 @@ class GameEngine(
                     }
                 }
                 EnemyKind.PLASMA_CORE -> {
-                    x += sin(age * 1.2f + e.phaseOffset) * dt * 0.025f
+                    x += sin(age * 1.5f + e.phaseOffset) * dt * 0.032f
                     if (fireTimer <= 0f) {
-                        for (a in 0 until 6) {
-                            val angle = a * (PI * 2 / 6).toFloat() + age
-                            fireEnemyBullet(x, y, cos(angle) * 0.30f, sin(angle) * 0.30f, NovaMagenta, 0.014f)
+                        for (a in 0 until 8) {
+                            val angle = a * (PI * 2 / 8).toFloat() + age
+                            fireEnemyBullet(x, y, cos(angle) * 0.32f * enemyBulletSpeedScale, sin(angle) * 0.32f * enemyBulletSpeedScale, NovaMagenta, 0.014f)
                         }
-                        fireTimer = 2.6f
+                        fireTimer = (2.1f - mission.difficulty * 0.10f).coerceAtLeast(1.45f)
                     }
                 }
                 EnemyKind.CIVILIAN_DRONE -> {
@@ -739,21 +797,36 @@ class GameEngine(
                     }
                 }
                 EnemyKind.VILLAIN_CLONE -> {
-                    x += sin(age * 2.4f + e.phaseOffset) * dt * 0.20f
-                    y = 0.24f + cos(age * 1.6f + e.phaseOffset) * 0.08f
+                    x += sin(age * 2.8f + e.phaseOffset) * dt * 0.24f
+                    y = 0.24f + cos(age * 1.9f + e.phaseOffset) * 0.09f
                     if (fireTimer <= 0f) {
-                        fireAimedBullet(x, y, 0.42f, NovaMagenta, 0.014f)
-                        fireTimer = 2.0f
+                        fireAimedBullet(x - 0.02f, y, 0.44f * enemyBulletSpeedScale, NovaMagenta, 0.014f)
+                        fireAimedBullet(x + 0.02f, y, 0.42f * enemyBulletSpeedScale, NovaMagenta, 0.014f)
+                        fireTimer = 1.65f
                     }
                 }
                 EnemyKind.BOSS -> {
                     val vt = e.villainType ?: VillainType.DRONE_COMMANDER
+                    // Trigger Enrage Mode once boss drops below 45% HP
+                    if (!bossEnraged && e.hp.toFloat() / e.maxHp.coerceAtLeast(1) < 0.45f) {
+                        bossEnraged = true
+                        addCallout("¡MODO FURIA!", x, y + 0.04f, SolarCrimson, isBig = true)
+                        showAlert("¡${vt.displayName} enfureció!")
+                        addShockwave(x, y, 0.46f, vt.accentColor, 0.55f)
+                        screenShake = maxOf(screenShake, 0.65f)
+                        vx *= 1.38f
+                    }
+                    val enrageSpeed = if (bossEnraged) 1.32f else 1.0f
                     if (y < 0.21f) {
-                        y += 0.14f * dt
+                        y += 0.16f * dt
                     } else {
                         x += vx * dt
                         if (x < 0.20f || x > 0.80f) vx = -vx
-                        y = 0.21f + sin(age * 1.7f) * 0.032f
+                        y = 0.21f + sin(age * 1.95f * enrageSpeed) * 0.036f
+                    }
+                    if (bossEnraged) {
+                        fireTimer -= dt * 0.28f
+                        specialTimer -= dt * 0.26f
                     }
 
                     // Primary boss pattern
@@ -833,6 +906,39 @@ class GameEngine(
                                     fireEnemyBullet(x, y + 0.05f, k * 0.13f, 0.44f, NovaMagenta, 0.015f)
                                 }
                                 fireTimer = 1.3f
+                            }
+                            VillainType.FROST_SPECTER -> {
+                                for (k in -2..2) {
+                                    fireEnemyBullet(x, y + 0.05f, k * 0.19f, 0.48f, Color(0xFF40C4FF), 0.015f)
+                                }
+                                fireTimer = 1.25f
+                            }
+                            VillainType.VENOM_VIPER -> {
+                                listOf(-0.20f, 0.20f).forEachIndexed { idx, ox ->
+                                    bullets += BulletEntity(
+                                        id = nextId++,
+                                        x = x + ox,
+                                        y = y + 0.05f,
+                                        vx = 0f,
+                                        vy = 0.46f,
+                                        damage = 1,
+                                        radius = 0.016f,
+                                        isPlayer = false,
+                                        color = Color(0xFF76FF03),
+                                        isZigzag = true,
+                                        zigzagPhase = idx * 3.14f,
+                                        baseX = x + ox
+                                    )
+                                }
+                                fireAimedBullet(x, y + 0.05f, 0.46f, Color(0xFF00E676), 0.015f)
+                                fireTimer = 1.25f
+                            }
+                            VillainType.VOID_ARCHITECT -> {
+                                for (k in -3..3) {
+                                    fireEnemyBullet(x, y + 0.05f, k * 0.14f, 0.46f, Color(0xFF651FFF), 0.015f)
+                                }
+                                fireAimedBullet(x, y + 0.06f, 0.50f, SolarCrimson, 0.017f)
+                                fireTimer = 1.2f
                             }
                         }
                     }
@@ -1050,6 +1156,107 @@ class GameEngine(
                                         telegraphTimer = 1.05f
                                         showAlert("¡Eclipse Final!")
                                         specialTimer = 4.6f
+                                    }
+                                }
+                            }
+                            VillainType.FROST_SPECTER -> {
+                                if (specialState == 0) {
+                                    specialState = 1
+                                    addShockwave(x, y, 0.36f, Color(0xFF40C4FF), 0.44f)
+                                    for (k in 0 until 12) {
+                                        val angle = k * (PI * 2 / 12).toFloat() + age
+                                        fireEnemyBullet(x, y, cos(angle) * 0.38f, sin(angle) * 0.38f, Color(0xFFE1F5FE), 0.014f)
+                                    }
+                                    showAlert("¡Ventisca Glacial!")
+                                    specialTimer = 4.0f
+                                } else {
+                                    specialState = 0
+                                    val dx = player.x - x
+                                    val dy = player.y - y
+                                    val d = hypot(dx, dy).coerceAtLeast(0.01f)
+                                    bullets += BulletEntity(
+                                        id = nextId++,
+                                        x = x,
+                                        y = y + 0.04f,
+                                        vx = dx / d * 0.46f,
+                                        vy = dy / d * 0.46f,
+                                        damage = 1,
+                                        radius = 0.032f,
+                                        isPlayer = false,
+                                        color = Color(0xFF40C4FF),
+                                        isEmp = true
+                                    )
+                                    showAlert("¡EMP Helado!")
+                                    specialTimer = 4.2f
+                                }
+                            }
+                            VillainType.VENOM_VIPER -> {
+                                if (specialState == 0) {
+                                    specialState = 1
+                                    if (enemies.count { it.kind == EnemyKind.VILLAIN_CLONE } < 2) {
+                                        showAlert("¡Víboras Sombra!")
+                                        listOf(-0.24f, 0.24f).forEachIndexed { idx, ox ->
+                                            enemies += EnemyEntity(
+                                                id = nextId++,
+                                                kind = EnemyKind.VILLAIN_CLONE,
+                                                x = (x + ox).coerceIn(0.15f, 0.85f),
+                                                y = 0.25f,
+                                                vx = 0f,
+                                                vy = 0f,
+                                                hp = 120,
+                                                maxHp = 120,
+                                                radius = 0.046f,
+                                                phaseOffset = idx * 3.14f,
+                                                fireTimer = 1.15f
+                                            )
+                                        }
+                                    }
+                                    specialTimer = 4.4f
+                                } else {
+                                    specialState = 0
+                                    showAlert("¡Agujas Ácidas!")
+                                    for (k in 0 until 10) {
+                                        val angle = k * (PI * 2 / 10).toFloat() - age
+                                        fireEnemyBullet(x, y, cos(angle) * 0.40f, sin(angle) * 0.40f, Color(0xFF76FF03), 0.015f)
+                                    }
+                                    specialTimer = 3.8f
+                                }
+                            }
+                            VillainType.VOID_ARCHITECT -> {
+                                when (specialState) {
+                                    0 -> {
+                                        armored = true
+                                        specialState = 1
+                                        addShockwave(x, y, 0.38f, Color(0xFF651FFF), 0.45f)
+                                        showAlert("¡Coraza Dimensional!")
+                                        specialTimer = 2.8f
+                                    }
+                                    1 -> {
+                                        armored = false
+                                        specialState = 2
+                                        showAlert("¡Lluvia del Vacío!")
+                                        listOf(0.14f, 0.32f, 0.50f, 0.68f, 0.86f).forEach { mx ->
+                                            bullets += BulletEntity(
+                                                id = nextId++,
+                                                x = mx,
+                                                y = 0.04f,
+                                                vx = 0f,
+                                                vy = 0.52f,
+                                                damage = 1,
+                                                radius = 0.022f,
+                                                isPlayer = false,
+                                                color = Color(0xFF651FFF),
+                                                isMissile = true
+                                            )
+                                        }
+                                        specialTimer = 3.6f
+                                    }
+                                    else -> {
+                                        specialState = 0
+                                        telegraphX = player.x
+                                        telegraphTimer = 0.98f
+                                        showAlert("¡Eclipse del Vacío!")
+                                        specialTimer = 4.4f
                                     }
                                 }
                             }
@@ -1389,10 +1596,12 @@ class GameEngine(
     }
 
     private fun spawnParticles(x: Float, y: Float, color: Color, count: Int, speed: Float) {
-        repeat(count) {
+        val room = (56 - particles.size).coerceAtLeast(0)
+        val actual = minOf(count, room)
+        repeat(actual) {
             val angle = rng.nextFloat() * (PI * 2).toFloat()
             val spd = speed * (0.35f + rng.nextFloat() * 0.85f)
-            val life = 0.25f + rng.nextFloat() * 0.35f
+            val life = 0.25f + rng.nextFloat() * 0.32f
             particles += ParticleEntity(
                 x = x,
                 y = y,

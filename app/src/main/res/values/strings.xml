@@ -12,6 +12,7 @@
     <string name="nav_city">Ciudad</string>
     <string name="nav_missions">Misiones</string>
     <string name="nav_powers">Poderes</string>
+    <string name="nav_villains">Villanos</string>
 
     <string name="stat_power">PODER</string>
     <string name="stat_speed">VELOCIDAD</string>
@@ -117,7 +118,9 @@
     <string name="open_world_back">Volver al mapa</string>
     <string name="open_world_orbs">ORBES %1$d / %2$d</string>
     <string name="open_world_boost">IMPULSO</string>
-    <string name="open_world_hint">Arrastra para volar 360°</string>
+    <string name="open_world_hint">Arrastra para volar • ↺ ↻ gira 3D</string>
+    <string name="open_world_rotate_left">Girar cámara a la izquierda</string>
+    <string name="open_world_rotate_right">Girar cámara a la derecha</string>
 
     <string name="settings_title">AJUSTES</string>
     <string name="settings_subtitle">Audio, gráficos y accesibilidad</string>
@@ -171,4 +174,19 @@
     <string name="intro_loading_3">Detectando amenazas de supervillanos…</string>
     <string name="intro_loading_4">¡Titanes listos para patrullar!</string>
     <string name="intro_finale_subtitle">DEFENSORES DE METRÓPOLIS</string>
+
+    <string name="villains_title">VILLANOS</string>
+    <string name="villains_subtitle">Personajes, poderes y voces únicas de cada enemigo</string>
+    <string name="villains_voice_preview">PROBAR VOZ</string>
+
+    <string name="result_stats_up" formatted="false">Mejoraron: Poder (+10%), Velocidad (+4%) y Energía (+9%)</string>
+    <string name="powers_stat_base">BASE</string>
+    <string name="powers_next_level_growth">Al subir a Nv. %1$d: +10%% poder, +4%% velocidad, +9%% energía</string>
+    <string name="powers_live_damage">Daño: %1$d</string>
+    <string name="powers_live_dash">Impulso: %1$.1fs</string>
+    <string name="powers_live_energy">Energía: +%1$d%%</string>
+    <string name="rank_normal">NORMAL</string>
+    <string name="rank_hard">DIFÍCIL</string>
+    <string name="rank_extreme">EXTREMO</string>
+    <string name="rank_nightmare">PESADILLA</string>
 </resources>

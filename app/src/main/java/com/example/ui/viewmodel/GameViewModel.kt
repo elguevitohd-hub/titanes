@@ -21,7 +21,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 enum class HubTab {
-    CITY, MISSIONS, POWERS
+    CITY, MISSIONS, POWERS, VILLAINS
 }
 
 data class AppUiState(
@@ -227,6 +227,14 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun playTestVoice() {
         voices.speakTestVoice(_uiState.value.progress.selectedHero)
+    }
+
+    fun previewVillainVoice(villain: com.example.game.model.VillainType) {
+        voices.speakVillainPreview(villain)
+    }
+
+    fun previewSideVillainVoice(speakerKey: String, line: String) {
+        voices.speakSideVillainPreview(speakerKey, line)
     }
 
     fun setGraphicsQuality(quality: com.example.game.model.GraphicsQuality) {

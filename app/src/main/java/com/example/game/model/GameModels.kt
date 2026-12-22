@@ -37,9 +37,9 @@ enum class HeroType(
         accentColor = SolarCrimson,
         secondaryColor = Color(0xFFFF8F00),
         portraitRes = R.drawable.img_hero_solar,
-        powerStat = 0.85f,
-        speedStat = 0.72f,
-        energyStat = 0.78f,
+        powerStat = 0.50f,
+        speedStat = 0.50f,
+        energyStat = 0.50f,
         moveSpeed = 1.0f,
         fireInterval = 0.21f,
         bulletDamage = 18,
@@ -56,9 +56,9 @@ enum class HeroType(
         accentColor = VoltBlue,
         secondaryColor = Color(0xFF80F5FF),
         portraitRes = R.drawable.img_hero_volt,
-        powerStat = 0.70f,
-        speedStat = 0.96f,
-        energyStat = 0.84f,
+        powerStat = 0.50f,
+        speedStat = 0.50f,
+        energyStat = 0.50f,
         moveSpeed = 1.24f,
         fireInterval = 0.16f,
         bulletDamage = 12,
@@ -75,9 +75,9 @@ enum class HeroType(
         accentColor = NovaMagenta,
         secondaryColor = Color(0xFFE0B3FF),
         portraitRes = R.drawable.img_hero_nova,
-        powerStat = 0.92f,
-        speedStat = 0.66f,
-        energyStat = 0.94f,
+        powerStat = 0.50f,
+        speedStat = 0.50f,
+        energyStat = 0.50f,
         moveSpeed = 0.92f,
         fireInterval = 0.29f,
         bulletDamage = 30,
@@ -87,10 +87,53 @@ enum class HeroType(
         dashName = "Desfase Cósmico"
     );
 
+    fun scaledStats(level: Int): HeroScaledStats {
+        val lvl = level.coerceAtLeast(1)
+        val bonusSteps = (lvl - 1).coerceAtMost(14)
+        val powerMult = 1f + bonusSteps * 0.10f
+        val speedMult = (1f + bonusSteps * 0.038f).coerceAtMost(1.52f)
+        val fireIntervalMult = (1f - bonusSteps * 0.032f).coerceAtLeast(0.62f)
+        val dashCooldownMult = (1f - bonusSteps * 0.040f).coerceAtLeast(0.55f)
+        val energyChargeMult = 1f + bonusSteps * 0.09f
+        val ultDamageMult = 1f + bonusSteps * 0.12f
+
+        return HeroScaledStats(
+            level = lvl,
+            bulletDamage = (bulletDamage * powerMult).toInt().coerceAtLeast(bulletDamage),
+            moveSpeed = moveSpeed * speedMult,
+            fireInterval = (fireInterval * fireIntervalMult).coerceAtLeast(0.085f),
+            dashCooldown = (dashCooldown * dashCooldownMult).coerceAtLeast(1.1f),
+            energyChargeMult = energyChargeMult,
+            ultDamageMult = ultDamageMult,
+            powerBonusPct = ((powerMult - 1f) * 100f).toInt(),
+            speedBonusPct = ((speedMult - 1f) * 100f).toInt(),
+            energyBonusPct = ((energyChargeMult - 1f) * 100f).toInt(),
+            powerBar = (powerStat + bonusSteps * 0.05f).coerceIn(0f, 1f),
+            speedBar = (speedStat + bonusSteps * 0.045f).coerceIn(0f, 1f),
+            energyBar = (energyStat + bonusSteps * 0.048f).coerceIn(0f, 1f)
+        )
+    }
+
     companion object {
         fun fromId(id: String): HeroType = entries.firstOrNull { it.id == id } ?: SOLARIUS
     }
 }
+
+data class HeroScaledStats(
+    val level: Int,
+    val bulletDamage: Int,
+    val moveSpeed: Float,
+    val fireInterval: Float,
+    val dashCooldown: Float,
+    val energyChargeMult: Float,
+    val ultDamageMult: Float,
+    val powerBonusPct: Int,
+    val speedBonusPct: Int,
+    val energyBonusPct: Int,
+    val powerBar: Float,
+    val speedBar: Float,
+    val energyBar: Float
+)
 
 enum class PowerId(
     val id: String,
@@ -204,77 +247,177 @@ enum class ObjectiveType {
 }
 
 enum class VillainType(
+    val id: String,
     val displayName: String,
+    val title: String,
+    val lore: String,
     val abilityName: String,
     val abilityDesc: String,
     val primaryColor: Color,
     val accentColor: Color,
-    val maxHp: Int
+    val maxHp: Int,
+    val powerStat: Float,
+    val speedStat: Float,
+    val defenseStat: Float
 ) {
     DRONE_COMMANDER(
+        id = "drone_commander",
         displayName = "Dron Comandante",
+        title = "Señor de la Colmena",
+        lore = "IA táctica que tomó el control de la flota aérea de Plaza Central.",
         abilityName = "Escudo Giratorio",
         abilityDesc = "Placas orbitales giratorias y ráfagas en cruz.",
         primaryColor = Color(0xFFFF9800),
         accentColor = Color(0xFFFFEB3B),
-        maxHp = 520
+        maxHp = 520,
+        powerStat = 0.58f,
+        speedStat = 0.65f,
+        defenseStat = 0.72f
     ),
     ELECTRO_MIND(
+        id = "electro_mind",
         displayName = "Electro-Mente",
+        title = "Mente del Apagón",
+        lore = "Científico cibernético fusionado con las turbinas de Torre Voltio.",
         abilityName = "Pulso EMP & Arcos",
         abilityDesc = "Lanza rayos en zigzag y un pulso EMP que frena tu impulso.",
         primaryColor = Color(0xFF00E5FF),
         accentColor = Color(0xFF2979FF),
-        maxHp = 780
+        maxHp = 780,
+        powerStat = 0.74f,
+        speedStat = 0.82f,
+        defenseStat = 0.58f
     ),
     IRON_TITAN(
+        id = "iron_titan",
         displayName = "Titán de Hierro",
+        title = "Coloso de los Muelles",
+        lore = "Exoesqueleto industrial blindado con baterías de misiles guiados.",
         abilityName = "Blindaje & Misiles",
         abilityDesc = "Alterna armadura reactiva y lluvia de misiles guiados.",
         primaryColor = Color(0xFFFF5252),
         accentColor = Color(0xFFFFD600),
-        maxHp = 1050
+        maxHp = 1050,
+        powerStat = 0.82f,
+        speedStat = 0.52f,
+        defenseStat = 0.94f
     ),
     EMPRESS_UMBRA(
+        id = "empress_umbra",
         displayName = "Emperatriz Umbra",
+        title = "Reina del Eclipse",
+        lore = "Soberana de las sombras que domina clones ilusorios en las alturas.",
         abilityName = "Clones & Eclipse",
         abilityDesc = "Invoca sombras ilusorias y dispara un rayo de eclipse.",
         primaryColor = Color(0xFFD500F9),
         accentColor = Color(0xFFFF4081),
-        maxHp = 1380
+        maxHp = 1380,
+        powerStat = 0.88f,
+        speedStat = 0.78f,
+        defenseStat = 0.76f
     ),
     SOLAR_SENTINEL(
+        id = "solar_sentinel",
         displayName = "Centinela Solar",
+        title = "Guardián Corrupto",
+        lore = "Prototipo de defensa solar que decidió gobernar Bóveda Áurea por la fuerza.",
         abilityName = "Aros Solares & Blindaje",
         abilityDesc = "Alterna armadura áurea y ráfagas dobles de fuego solar.",
         primaryColor = Color(0xFFFFAB00),
         accentColor = Color(0xFFFF3D00),
-        maxHp = 1520
+        maxHp = 1520,
+        powerStat = 0.86f,
+        speedStat = 0.75f,
+        defenseStat = 0.88f
     ),
     CHRONO_VORTEX(
+        id = "chrono_vortex",
         displayName = "Crono-Vórtice",
+        title = "Ruptor del Tiempo",
+        lore = "Viajero temporal que distorsiona segundos enteros con tormentas EMP.",
         abilityName = "Tormenta Temporal",
         abilityDesc = "Proyecta arcos en zigzag y pulsos EMP de energía temporal.",
         primaryColor = Color(0xFF00E5FF),
         accentColor = Color(0xFFAA00FF),
-        maxHp = 1750
+        maxHp = 1750,
+        powerStat = 0.90f,
+        speedStat = 0.92f,
+        defenseStat = 0.74f
     ),
     CRIMSON_OVERLORD(
+        id = "crimson_overlord",
         displayName = "Señor Carmesí",
+        title = "General del Inferno",
+        lore = "Comandante implacable que lidera escuadrones sombra y bombardeos.",
         abilityName = "Misiles & Clones",
         abilityDesc = "Ordena bombardeos guiados mientras invoca tropas sombra.",
         primaryColor = Color(0xFFFF1744),
         accentColor = Color(0xFFFF9100),
-        maxHp = 1980
+        maxHp = 1980,
+        powerStat = 0.94f,
+        speedStat = 0.72f,
+        defenseStat = 0.86f
     ),
     OMEGA_NEXUS(
+        id = "omega_nexus",
         displayName = "Nexo Omega",
+        title = "Inteligencia Suprema",
+        lore = "Fusión de todos los datos de batalla enemigos en una sola entidad.",
         abilityName = "Eclipse, EMP & Blindaje",
-        abilityDesc = "La amenaza suprema: combina escudo, pulso EMP y rayo eclipse.",
+        abilityDesc = "Combina escudo reactivo, pulso EMP y rayo eclipse.",
         primaryColor = Color(0xFFF50057),
         accentColor = Color(0xFFFFD600),
-        maxHp = 2350
-    )
+        maxHp = 2350,
+        powerStat = 0.96f,
+        speedStat = 0.84f,
+        defenseStat = 0.92f
+    ),
+    FROST_SPECTER(
+        id = "frost_specter",
+        displayName = "Espectro Glacial",
+        title = "Asesino de Cero Absoluto",
+        lore = "Espectro criogénico que congela las redes de Torre Voltio con agujas de hielo.",
+        abilityName = "Ventisca & EMP Helado",
+        abilityDesc = "Desata ráfagas de cristal helado y un pulso EMP congelante.",
+        primaryColor = Color(0xFF40C4FF),
+        accentColor = Color(0xFFE1F5FE),
+        maxHp = 2520,
+        powerStat = 0.92f,
+        speedStat = 0.95f,
+        defenseStat = 0.82f
+    ),
+    VENOM_VIPER(
+        id = "venom_viper",
+        displayName = "Víbora Tóxica",
+        title = "Alquimista de Puerto Negro",
+        lore = "Saboteadora bio-tecnológica experta en clones ácidos y disparos en zigzag.",
+        abilityName = "Clones & Agujas Ácidas",
+        abilityDesc = "Invoca víboras sombra y proyecta ráfagas tóxicas en zigzag.",
+        primaryColor = Color(0xFF76FF03),
+        accentColor = Color(0xFF00E676),
+        maxHp = 2740,
+        powerStat = 0.95f,
+        speedStat = 0.90f,
+        defenseStat = 0.84f
+    ),
+    VOID_ARCHITECT(
+        id = "void_architect",
+        displayName = "Arquitecto del Vacío",
+        title = "Señor del Horizonte Oscuro",
+        lore = "Mente cósmica oculta más allá del Observatorio que amenaza con borrar Metrópolis.",
+        abilityName = "Vacío Total & Misiles",
+        abilityDesc = "Alterna coraza dimensional, bombardeo cósmico y rayo de eclipse.",
+        primaryColor = Color(0xFF651FFF),
+        accentColor = Color(0xFFFF1744),
+        maxHp = 3100,
+        powerStat = 1.0f,
+        speedStat = 0.88f,
+        defenseStat = 0.96f
+    );
+
+    companion object {
+        fun fromId(id: String): VillainType? = entries.firstOrNull { it.id == id }
+    }
 }
 
 data class MissionDefinition(
@@ -300,7 +443,8 @@ data class StoryLine(
     val text: String,
     val accentColor: Color,
     val pitch: Float = 1.0f,
-    val rate: Float = 1.05f
+    val rate: Float = 1.05f,
+    val speakerKey: String = ""
 )
 
 data class MissionStory(
@@ -309,7 +453,8 @@ data class MissionStory(
     val villainColor: Color,
     val introLines: List<StoryLine>,
     val victoryLine: StoryLine,
-    val defeatLine: StoryLine
+    val defeatLine: StoryLine,
+    val villainKey: String = ""
 )
 
 enum class EnemyKind {

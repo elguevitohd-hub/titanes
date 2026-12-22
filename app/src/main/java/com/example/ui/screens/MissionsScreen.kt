@@ -50,10 +50,14 @@ import com.example.game.model.PlayerProgress
 import com.example.ui.components.ComicBadge
 import com.example.ui.components.ComicButton
 import com.example.ui.components.ComicPanel
+import com.example.ui.components.VillainPortrait
+import com.example.ui.components.resolveVillainPortraitKey
 import com.example.ui.theme.AmberAlert
 import com.example.ui.theme.ComicInk
 import com.example.ui.theme.EmeraldHero
+import com.example.ui.theme.NovaMagenta
 import com.example.ui.theme.NovaViolet
+import com.example.ui.theme.SolarCrimson
 import com.example.ui.theme.SolarGold
 import com.example.ui.theme.SurfaceCard
 import com.example.ui.theme.SurfaceCardBorder
@@ -249,6 +253,17 @@ private fun MissionCard(
                             )
                         }
                     }
+                    val (rankText, rankBg, rankFg) = when (mission.difficulty) {
+                        1 -> Triple(stringResource(R.string.rank_normal), EmeraldHero.copy(alpha = 0.22f), EmeraldHero)
+                        2 -> Triple(stringResource(R.string.rank_hard), AmberAlert.copy(alpha = 0.24f), AmberAlert)
+                        3 -> Triple(stringResource(R.string.rank_extreme), SolarCrimson.copy(alpha = 0.26f), SolarCrimson)
+                        else -> Triple(stringResource(R.string.rank_nightmare), NovaMagenta.copy(alpha = 0.28f), NovaMagenta)
+                    }
+                    ComicBadge(
+                        text = rankText,
+                        backgroundColor = rankBg,
+                        contentColor = rankFg
+                    )
                 }
                 ComicBadge(
                     text = stringResource(R.string.mission_reward_xp, mission.xpReward),
@@ -294,7 +309,9 @@ private fun MissionCard(
                 }
             }
 
-            mission.villain?.let { villain ->
+            val sideVillainName = mission.storyVillainName
+            if (mission.villain != null) {
+                val villain = mission.villain
                 Surface(
                     color = SurfaceCardElevated,
                     shape = RoundedCornerShape(10.dp),
@@ -305,13 +322,15 @@ private fun MissionCard(
                             .fillMaxWidth()
                             .padding(horizontal = 10.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Filled.Bolt,
-                            contentDescription = null,
-                            tint = villain.primaryColor,
-                            modifier = Modifier.size(20.dp)
+                        VillainPortrait(
+                            villainKey = villain.id,
+                            primaryColor = villain.primaryColor,
+                            accentColor = villain.accentColor,
+                            contentDescription = villain.displayName,
+                            size = 42.dp,
+                            borderWidth = 2.dp
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
@@ -321,6 +340,42 @@ private fun MissionCard(
                             )
                             Text(
                                 text = villain.abilityDesc,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = TextSecondary
+                            )
+                        }
+                    }
+                }
+            } else if (!sideVillainName.isNullOrBlank()) {
+                val sideKey = remember(sideVillainName) { resolveVillainPortraitKey("", sideVillainName) }
+                Surface(
+                    color = SurfaceCardElevated,
+                    shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(1.dp, VoltCyan.copy(alpha = 0.45f))
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 10.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        VillainPortrait(
+                            villainKey = sideKey,
+                            primaryColor = VoltCyan,
+                            accentColor = SolarGold,
+                            contentDescription = sideVillainName,
+                            size = 36.dp,
+                            borderWidth = 2.dp
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = sideVillainName,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = VoltCyan
+                            )
+                            Text(
+                                text = "Incluye diálogo de historia y voz propia",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = TextSecondary
                             )

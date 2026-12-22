@@ -6,18 +6,43 @@ import com.example.ui.theme.NovaViolet
 import com.example.ui.theme.SolarGold
 import com.example.ui.theme.VoltCyan
 
-const val OPEN_WORLD_SIZE = 2400f
+const val OPEN_WORLD_SIZE = 1600f
 
 data class WorldBuilding(
     val x: Float,
     val y: Float,
     val w: Float,
     val h: Float,
-    val heightFactor: Float, // 0.4..1.0 for subtle 3D roof offset & shadow
+    val heightFactor: Float, // 0.35..1.0 normalized height
     val districtColor: Color,
     val hasHelipad: Boolean = false,
     val hasBeacon: Boolean = false,
-    val isLandmark: Boolean = false
+    val isLandmark: Boolean = false,
+    val height: Float = 96f,
+    val wallColor: Color = Color(0xFF1D2C56),
+    val roofColor: Color = Color(0xFF283A6E),
+    val style: Int = 0 // 0 = glass tower, 1 = brick apartment, 2 = stepped plaza, 3 = cozy shop
+)
+
+data class WorldTree(
+    val x: Float,
+    val y: Float,
+    val scale: Float = 1f,
+    val foliageColor: Color = Color(0xFF1D8A64)
+)
+
+data class WorldLamp(
+    val x: Float,
+    val y: Float,
+    val lightColor: Color = SolarGold
+)
+
+data class WorldParkZone(
+    val x: Float,
+    val y: Float,
+    val w: Float,
+    val h: Float,
+    val hasFountain: Boolean = false
 )
 
 data class TrafficCar(
@@ -76,7 +101,8 @@ data class WorldParticle(
     val radius: Float,
     val color: Color,
     val life: Float,
-    val maxLife: Float
+    val maxLife: Float,
+    val z: Float = 44f
 )
 
 data class WorldCallout(
@@ -86,15 +112,18 @@ data class WorldCallout(
     val y: Float,
     val color: Color,
     val life: Float,
-    val maxLife: Float
+    val maxLife: Float,
+    val z: Float = 88f
 )
 
 data class OpenWorldPlayer(
     val x: Float = OPEN_WORLD_SIZE * 0.5f,
-    val y: Float = OPEN_WORLD_SIZE * 0.52f,
+    val y: Float = OPEN_WORLD_SIZE * 0.58f,
+    val z: Float = 44f,
     val vx: Float = 0f,
     val vy: Float = 0f,
     val angleRad: Float = -1.57f, // facing north initially
+    val bank: Float = 0f,
     val hp: Int = 5,
     val maxHp: Int = 5,
     val energy: Float = 60f,
@@ -109,7 +138,13 @@ data class OpenWorldSnapshot(
     val player: OpenWorldPlayer,
     val cameraX: Float,
     val cameraY: Float,
+    val cameraZ: Float,
+    val cameraYaw: Float,
+    val cameraPitch: Float,
     val buildings: List<WorldBuilding>,
+    val trees: List<WorldTree>,
+    val lamps: List<WorldLamp>,
+    val parks: List<WorldParkZone>,
     val traffic: List<TrafficCar>,
     val orbs: List<WorldOrb>,
     val drones: List<WorldDrone>,
@@ -128,14 +163,14 @@ data class OpenWorldSnapshot(
 )
 
 /**
- * Maps each CityDistrict to a wide coordinate across the 2400x2400 open-world Metropolis.
+ * Maps each CityDistrict across the compact 1600x1600 3D small city.
  */
 fun CityDistrict.worldCenter(): Pair<Float, Float> = when (this) {
     CityDistrict.CENTRO_SOLAR -> (OPEN_WORLD_SIZE * 0.50f) to (OPEN_WORLD_SIZE * 0.50f)
-    CityDistrict.TORRE_VOLTIO -> (OPEN_WORLD_SIZE * 0.22f) to (OPEN_WORLD_SIZE * 0.24f)
-    CityDistrict.OBSERVATORIO_NOVA -> (OPEN_WORLD_SIZE * 0.78f) to (OPEN_WORLD_SIZE * 0.22f)
+    CityDistrict.TORRE_VOLTIO -> (OPEN_WORLD_SIZE * 0.24f) to (OPEN_WORLD_SIZE * 0.26f)
+    CityDistrict.OBSERVATORIO_NOVA -> (OPEN_WORLD_SIZE * 0.76f) to (OPEN_WORLD_SIZE * 0.24f)
     CityDistrict.BOVEDA_AUREA -> (OPEN_WORLD_SIZE * 0.24f) to (OPEN_WORLD_SIZE * 0.76f)
-    CityDistrict.PUERTO_NEGRO -> (OPEN_WORLD_SIZE * 0.78f) to (OPEN_WORLD_SIZE * 0.76f)
+    CityDistrict.PUERTO_NEGRO -> (OPEN_WORLD_SIZE * 0.76f) to (OPEN_WORLD_SIZE * 0.76f)
 }
 
 fun nearestDistrict(x: Float, y: Float): CityDistrict {
@@ -147,6 +182,6 @@ fun nearestDistrict(x: Float, y: Float): CityDistrict {
     } ?: CityDistrict.CENTRO_SOLAR
 }
 
-val AVENUE_POSITIONS = listOf(420f, 820f, 1200f, 1580f, 1980f)
+val AVENUE_POSITIONS = listOf(420f, 800f, 1180f)
 
 val DISTRICT_ACCENT_PALETTE = listOf(SolarGold, VoltCyan, NovaViolet, EmeraldHero)

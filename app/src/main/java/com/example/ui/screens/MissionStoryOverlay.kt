@@ -30,7 +30,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -57,6 +56,8 @@ import com.example.game.model.MissionStory
 import com.example.ui.components.ComicBadge
 import com.example.ui.components.ComicButton
 import com.example.ui.components.ComicPanel
+import com.example.ui.components.VillainPortrait
+import com.example.ui.components.resolveVillainPortraitKey
 import com.example.ui.theme.ComicInk
 import com.example.ui.theme.NightSkyDeep
 import com.example.ui.theme.SolarGold
@@ -203,35 +204,21 @@ fun MissionStoryOverlay(
                 color = SolarGold
             )
 
-            // Villain emblem avatar
+            // Bespoke unique villain character portrait
             val villainActive = !currentLine.speakerIsHero
+            val portraitKey = remember(story.villainKey, story.villainName) {
+                resolveVillainPortraitKey(story.villainKey, story.villainName)
+            }
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Box(
-                    modifier = Modifier
-                        .size(if (villainActive) 118.dp else 82.dp)
-                        .clip(CircleShape)
-                        .background(
-                            Brush.radialGradient(
-                                listOf(
-                                    story.villainColor.copy(alpha = if (villainActive) 0.9f else 0.35f),
-                                    ComicInk
-                                )
-                            )
-                        )
-                        .border(
-                            width = if (villainActive) 4.dp else 2.dp,
-                            color = if (villainActive) story.villainColor else ComicInk,
-                            shape = CircleShape
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Warning,
-                        contentDescription = story.villainName,
-                        tint = Color.White.copy(alpha = if (villainActive) 0.95f else 0.4f),
-                        modifier = Modifier.size(if (villainActive) 52.dp else 34.dp)
-                    )
-                }
+                VillainPortrait(
+                    villainKey = portraitKey,
+                    primaryColor = story.villainColor,
+                    accentColor = Color.White.copy(alpha = 0.9f),
+                    contentDescription = story.villainName,
+                    size = if (villainActive) 118.dp else 82.dp,
+                    borderWidth = if (villainActive) 4.dp else 2.dp,
+                    activeAlpha = if (villainActive) 1f else 0.45f
+                )
                 ComicBadge(
                     text = story.villainName.uppercase(),
                     backgroundColor = if (villainActive) story.villainColor else SurfaceCard,

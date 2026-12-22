@@ -34,6 +34,8 @@ import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Diamond
 import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.RotateLeft
+import androidx.compose.material.icons.filled.RotateRight
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -117,10 +119,11 @@ fun OpenWorldScreen(
             .take(4)
     }
 
-    val engine = remember(hero.id, worldMissions) {
+    val engine = remember(hero.id, worldMissions, progress.level) {
         OpenWorldEngine(
             hero = hero,
             missions = worldMissions,
+            heroLevel = progress.level,
             initialOrbsCollected = collectedOrbIds,
             initialPlayerPos = lastPlayerPos,
             onOrbCollected = { id, xp ->
@@ -203,9 +206,10 @@ fun OpenWorldScreen(
             .fillMaxSize()
             .background(NightSkyDeep)
     ) {
-        val worldScale = (constraints.maxWidth.coerceAtMost(constraints.maxHeight) / 720f).coerceIn(1.0f, 1.85f)
+        val viewW = constraints.maxWidth.toFloat()
+        val viewH = constraints.maxHeight.toFloat()
 
-        // Full-bleed explorable Open-World Canvas with floating 360° virtual joystick
+        // Full-bleed explorable 3D Small-City Canvas with floating virtual joystick
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -235,14 +239,13 @@ fun OpenWorldScreen(
                 )
             }
 
-            // World-space floating comic callouts aligned to scaled 1.5K camera
+            // World-space floating comic callouts projected through the exact 3D camera
             snapshot.callouts.forEach { c ->
-                val sx = (c.x - snapshot.cameraX) * worldScale
-                val sy = (c.y - snapshot.cameraY) * worldScale
+                val screenPos = projectOpenWorldPoint(snapshot, c.x, c.y, c.z, viewW, viewH) ?: return@forEach
                 Box(
                     modifier = Modifier
-                        .align(Alignment.Center)
-                        .offset { IntOffset(sx.roundToInt(), sy.roundToInt()) }
+                        .align(Alignment.TopStart)
+                        .offset { IntOffset((screenPos.x - 42f).roundToInt(), (screenPos.y - 16f).roundToInt()) }
                 ) {
                     Text(
                         text = c.text,
@@ -377,14 +380,53 @@ fun OpenWorldScreen(
                 }
             }
 
-            // Live Radar Minimap
-            Box(
-                modifier = Modifier
-                    .size(104.dp)
-                    .clip(RoundedCornerShape(14.dp))
+            // Live Radar Minimap + 3D Camera Orbit Controls
+            Column(
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    renderOpenWorldMinimap(snapshot)
+                Box(
+                    modifier = Modifier
+                        .size(104.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                ) {
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        renderOpenWorldMinimap(snapshot)
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Surface(
+                        color = SurfaceCard.copy(alpha = 0.9f),
+                        shape = CircleShape,
+                        border = BorderStroke(1.5.dp, VoltCyan.copy(alpha = 0.7f))
+                    ) {
+                        IconButton(
+                            onClick = { engine.rotateCamera(-0.7854f) },
+                            modifier = Modifier.testTag("open_world_rotate_left")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.RotateLeft,
+                                contentDescription = stringResource(R.string.open_world_rotate_left),
+                                tint = VoltCyan
+                            )
+                        }
+                    }
+                    Surface(
+                        color = SurfaceCard.copy(alpha = 0.9f),
+                        shape = CircleShape,
+                        border = BorderStroke(1.5.dp, VoltCyan.copy(alpha = 0.7f))
+                    ) {
+                        IconButton(
+                            onClick = { engine.rotateCamera(0.7854f) },
+                            modifier = Modifier.testTag("open_world_rotate_right")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.RotateRight,
+                                contentDescription = stringResource(R.string.open_world_rotate_right),
+                                tint = VoltCyan
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -475,7 +517,8 @@ fun OpenWorldScreen(
 
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Bottom) {
                     val boostReady = snapshot.player.boostCooldown <= 0f
-                    val boostProg = 1f - (snapshot.player.boostCooldown / (hero.dashCooldown * 0.65f)).coerceIn(0f, 1f)
+                    val boostMaxCd = (hero.scaledStats(progress.level).dashCooldown * 0.65f).coerceAtLeast(0.5f)
+                    val boostProg = 1f - (snapshot.player.boostCooldown / boostMaxCd).coerceIn(0f, 1f)
                     WorldActionButton(
                         label = stringResource(R.string.open_world_boost),
                         progress = boostProg,

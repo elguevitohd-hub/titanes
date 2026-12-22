@@ -41,9 +41,11 @@ fun DrawScope.renderGameWorld(
     val w = size.width
     val h = size.height
     val minDim = size.minDimension
+    val useBloom = bloomEnabled && quality != com.example.game.model.GraphicsQuality.LOW
+    val addBlend = if (useBloom) BlendMode.Plus else BlendMode.SrcOver
 
     // 1. Multi-layer volumetric skyline, searchlights, rain/embers, nebula glow
-    renderNextGenEnvironment(state, animTime, quality, bloomEnabled, highContrast, reduceMotion)
+    renderNextGenEnvironment(state, animTime, quality, useBloom, highContrast, reduceMotion)
 
     // 2. Swirling cosmic Black Hole ultimate vortex (layered accretion disk + event horizon)
     state.blackHole?.let { bh ->
@@ -58,7 +60,7 @@ fun DrawScope.renderGameWorld(
             ),
             radius = baseR * 1.9f,
             center = Offset(cx, cy),
-            blendMode = BlendMode.Plus
+            blendMode = addBlend
         )
         rotate(degrees = animTime * 250f, pivot = Offset(cx, cy)) {
             drawArc(
@@ -69,7 +71,7 @@ fun DrawScope.renderGameWorld(
                 topLeft = Offset(cx - baseR * 0.85f, cy - baseR * 0.85f),
                 size = Size(baseR * 1.7f, baseR * 1.7f),
                 style = Stroke(width = 11f, cap = StrokeCap.Round),
-                blendMode = BlendMode.Plus
+                blendMode = addBlend
             )
             drawArc(
                 color = Color.White.copy(alpha = 0.85f),
@@ -79,7 +81,7 @@ fun DrawScope.renderGameWorld(
                 topLeft = Offset(cx - baseR * 0.54f, cy - baseR * 0.54f),
                 size = Size(baseR * 1.08f, baseR * 1.08f),
                 style = Stroke(width = 4.5f, cap = StrokeCap.Round),
-                blendMode = BlendMode.Plus
+                blendMode = addBlend
             )
         }
         drawCircle(color = ComicInk, radius = baseR * 0.34f, center = Offset(cx, cy))
@@ -88,7 +90,7 @@ fun DrawScope.renderGameWorld(
             radius = baseR * 0.35f,
             center = Offset(cx, cy),
             style = Stroke(width = 3f),
-            blendMode = BlendMode.Plus
+            blendMode = addBlend
         )
     }
 
@@ -102,14 +104,14 @@ fun DrawScope.renderGameWorld(
             radius = r * 1.04f,
             center = c,
             style = Stroke(width = (16f * alpha).coerceAtLeast(3f)),
-            blendMode = BlendMode.Plus
+            blendMode = addBlend
         )
         drawCircle(
             color = Color.White.copy(alpha = alpha * 0.85f),
             radius = r,
             center = c,
             style = Stroke(width = (5f * alpha).coerceAtLeast(1.5f)),
-            blendMode = BlendMode.Plus
+            blendMode = addBlend
         )
     }
 
@@ -127,7 +129,7 @@ fun DrawScope.renderGameWorld(
                 ),
                 topLeft = Offset(bx - widthGlow, boss.y * h),
                 size = Size(widthGlow * 2f, h - boss.y * h),
-                blendMode = BlendMode.Plus
+                blendMode = addBlend
             )
             drawLine(
                 color = Color.White.copy(alpha = pulse),
@@ -148,14 +150,14 @@ fun DrawScope.renderGameWorld(
                 ),
                 topLeft = Offset(bx - beamW, boss.y * h),
                 size = Size(beamW * 2f, h - boss.y * h),
-                blendMode = BlendMode.Plus
+                blendMode = addBlend
             )
             // White-hot core beam
             drawRect(
                 color = Color.White.copy(alpha = 0.92f),
                 topLeft = Offset(bx - beamW * 0.16f, boss.y * h),
                 size = Size(beamW * 0.32f, h - boss.y * h),
-                blendMode = BlendMode.Plus
+                blendMode = addBlend
             )
         }
     }
@@ -173,7 +175,7 @@ fun DrawScope.renderGameWorld(
             ),
             radius = r * 2.4f,
             center = Offset(px, py),
-            blendMode = BlendMode.Plus
+            blendMode = addBlend
         )
         rotate(pu.age * 95f, Offset(px, py)) {
             val diamond = Path().apply {
@@ -190,7 +192,7 @@ fun DrawScope.renderGameWorld(
     }
 
     // 6. Enemies & Supervillains
-    state.enemies.forEach { enemy -> drawNextGenEnemy(enemy, w, h, minDim, animTime) }
+    state.enemies.forEach { enemy -> drawNextGenEnemy(enemy, w, h, minDim, animTime, addBlend) }
 
     // 7. Additive glowing projectiles with luminous cores & trails
     state.bullets.forEach { b ->
@@ -206,10 +208,10 @@ fun DrawScope.renderGameWorld(
                 ),
                 radius = br * 3.1f,
                 center = Offset(bx, by),
-                blendMode = BlendMode.Plus
+                blendMode = addBlend
             )
             if (b.splashRadius > 0f) {
-                drawCircle(color = b.color, radius = br * 1.18f, center = Offset(bx, by), blendMode = BlendMode.Plus)
+                drawCircle(color = b.color, radius = br * 1.18f, center = Offset(bx, by), blendMode = addBlend)
                 rotate(animTime * 220f, Offset(bx, by)) {
                     drawArc(
                         color = Color.White,
@@ -219,7 +221,7 @@ fun DrawScope.renderGameWorld(
                         topLeft = Offset(bx - br * 1.35f, by - br * 1.35f),
                         size = Size(br * 2.7f, br * 2.7f),
                         style = Stroke(width = 2.6f, cap = StrokeCap.Round),
-                        blendMode = BlendMode.Plus
+                        blendMode = addBlend
                     )
                 }
                 drawCircle(color = Color.White, radius = br * 0.56f, center = Offset(bx, by))
@@ -234,7 +236,7 @@ fun DrawScope.renderGameWorld(
                     topLeft = Offset(bx - br * 0.58f, by - br * 2.2f),
                     size = Size(br * 1.16f, br * 5.4f),
                     cornerRadius = CornerRadius(br, br),
-                    blendMode = BlendMode.Plus
+                    blendMode = addBlend
                 )
                 drawRoundRect(
                     color = Color.White,
@@ -250,7 +252,7 @@ fun DrawScope.renderGameWorld(
                 topLeft = Offset(bx - br * 0.4f, by - br * 3.2f),
                 size = Size(br * 0.8f, br * 2.8f),
                 cornerRadius = CornerRadius(br, br),
-                blendMode = BlendMode.Plus
+                blendMode = addBlend
             )
             val path = Path().apply {
                 moveTo(bx, by + br * 1.5f)
@@ -265,10 +267,10 @@ fun DrawScope.renderGameWorld(
                 brush = Brush.radialGradient(listOf(VoltCyan.copy(alpha = 0.72f), Color.Transparent), Offset(bx, by), br * 2.2f),
                 radius = br * 2.2f,
                 center = Offset(bx, by),
-                blendMode = BlendMode.Plus
+                blendMode = addBlend
             )
             rotate(animTime * 280f, Offset(bx, by)) {
-                drawCircle(color = VoltCyan, radius = br * 0.96f, center = Offset(bx, by), style = Stroke(width = 4.5f), blendMode = BlendMode.Plus)
+                drawCircle(color = VoltCyan, radius = br * 0.96f, center = Offset(bx, by), style = Stroke(width = 4.5f), blendMode = addBlend)
             }
             drawCircle(color = Color.White, radius = br * 0.4f, center = Offset(bx, by))
         } else {
@@ -276,7 +278,7 @@ fun DrawScope.renderGameWorld(
                 brush = Brush.radialGradient(listOf(b.color.copy(alpha = 0.6f), Color.Transparent), Offset(bx, by), br * 2.4f),
                 radius = br * 2.4f,
                 center = Offset(bx, by),
-                blendMode = BlendMode.Plus
+                blendMode = addBlend
             )
             drawCircle(color = ComicInk, radius = br * 1.15f, center = Offset(bx, by))
             drawCircle(color = b.color, radius = br * 0.9f, center = Offset(bx, by))
@@ -291,17 +293,17 @@ fun DrawScope.renderGameWorld(
         bolt.points.forEachIndexed { idx, (px, py) ->
             if (idx == 0) path.moveTo(px * w, py * h) else path.lineTo(px * w, py * h)
         }
-        drawPath(path, color = bolt.color.copy(alpha = alpha * 0.36f), style = Stroke(width = 28f * alpha, cap = StrokeCap.Round), blendMode = BlendMode.Plus)
-        drawPath(path, color = bolt.color.copy(alpha = alpha * 0.85f), style = Stroke(width = 11f * alpha, cap = StrokeCap.Round), blendMode = BlendMode.Plus)
-        drawPath(path, color = Color.White.copy(alpha = alpha), style = Stroke(width = 4f * alpha, cap = StrokeCap.Round), blendMode = BlendMode.Plus)
+        drawPath(path, color = bolt.color.copy(alpha = alpha * 0.36f), style = Stroke(width = 28f * alpha, cap = StrokeCap.Round), blendMode = addBlend)
+        drawPath(path, color = bolt.color.copy(alpha = alpha * 0.85f), style = Stroke(width = 11f * alpha, cap = StrokeCap.Round), blendMode = addBlend)
+        drawPath(path, color = Color.White.copy(alpha = alpha), style = Stroke(width = 4f * alpha, cap = StrokeCap.Round), blendMode = addBlend)
     }
 
     // 9. Next-gen metallic superhero sprite with articulated cape & thrusters
-    drawNextGenHero(state, w, h, minDim, animTime)
+    drawNextGenHero(state, w, h, minDim, animTime, addBlend)
 
     // 10. Volumetric additive sparks & debris particles
     if (particlesEnabled && quality != com.example.game.model.GraphicsQuality.LOW) {
-        val blend = if (bloomEnabled) BlendMode.Plus else BlendMode.SrcOver
+        val blend = addBlend
         state.particles.forEach { p ->
             val alpha = (p.life / p.maxLife).coerceIn(0f, 1f)
             val pr = p.radius * minDim * (0.45f + 0.75f * alpha)
@@ -325,7 +327,7 @@ fun DrawScope.renderGameWorld(
     if (!reduceMotion && bloomEnabled && state.screenFlash > 0f) {
         drawRect(
             color = state.flashColor.copy(alpha = (state.screenFlash * 0.32f).coerceIn(0f, 0.36f)),
-            blendMode = BlendMode.Plus
+            blendMode = addBlend
         )
     }
 
@@ -340,7 +342,8 @@ private fun DrawScope.drawNextGenHero(
     w: Float,
     h: Float,
     minDim: Float,
-    animTime: Float
+    animTime: Float,
+    addBlend: BlendMode = BlendMode.Plus
 ) {
     val p = state.player
     val blink = p.invulnTimer > 0f && ((animTime * 18f).toInt() % 2 == 0)
@@ -359,7 +362,7 @@ private fun DrawScope.drawNextGenHero(
                 color = hero.primaryColor.copy(alpha = 0.24f / g),
                 radius = r * (1.05f - g * 0.14f),
                 center = Offset(px - p.vx * g * 18f, py + g * r * 0.7f),
-                blendMode = BlendMode.Plus
+                blendMode = addBlend
             )
         }
     }
@@ -373,7 +376,7 @@ private fun DrawScope.drawNextGenHero(
         ),
         radius = r * (if (p.overdriveTimer > 0f) 2.6f else 1.85f),
         center = Offset(px, py + r * 0.35f),
-        blendMode = BlendMode.Plus
+        blendMode = addBlend
     )
 
     rotate(degrees = bank, pivot = Offset(px, py)) {
@@ -386,14 +389,14 @@ private fun DrawScope.drawNextGenHero(
                 lineTo(px + ox + r * 0.18f, py + r * 0.55f)
                 close()
             }
-            drawPath(outer, color = hero.primaryColor.copy(alpha = 0.85f), blendMode = BlendMode.Plus)
+            drawPath(outer, color = hero.primaryColor.copy(alpha = 0.85f), blendMode = addBlend)
             val inner = Path().apply {
                 moveTo(px + ox - r * 0.08f, py + r * 0.55f)
                 lineTo(px + ox, py + r * 0.55f + flameLen * 0.62f)
                 lineTo(px + ox + r * 0.08f, py + r * 0.55f)
                 close()
             }
-            drawPath(inner, color = Color.White, blendMode = BlendMode.Plus)
+            drawPath(inner, color = Color.White, blendMode = addBlend)
         }
 
         // Articulated multi-fold flowing cape with rim highlight
@@ -445,7 +448,7 @@ private fun DrawScope.drawNextGenHero(
             brush = Brush.radialGradient(listOf(Color.White, coreColor, Color.Transparent), Offset(px, py - r * 0.08f), r * 0.55f),
             radius = r * 0.55f,
             center = Offset(px, py - r * 0.08f),
-            blendMode = BlendMode.Plus
+            blendMode = addBlend
         )
         drawCircle(color = Color.White, radius = r * 0.18f, center = Offset(px, py - r * 0.08f))
 
@@ -470,7 +473,7 @@ private fun DrawScope.drawNextGenHero(
             brush = Brush.radialGradient(listOf(Color.Transparent, VoltCyan.copy(alpha = 0.28f)), Offset(px, py), r * 1.56f),
             radius = r * 1.56f,
             center = Offset(px, py),
-            blendMode = BlendMode.Plus
+            blendMode = addBlend
         )
         rotate(animTime * 48f, Offset(px, py)) {
             drawHexagon(Offset(px, py), r * 1.52f, VoltCyan, 4f)
@@ -487,7 +490,7 @@ private fun DrawScope.drawNextGenHero(
             brush = Brush.radialGradient(listOf(NovaViolet.copy(alpha = 0.65f), Color.Transparent), Offset(ox, oy), dr * 2.5f),
             radius = dr * 2.5f,
             center = Offset(ox, oy),
-            blendMode = BlendMode.Plus
+            blendMode = addBlend
         )
         rotate(animTime * 220f, Offset(ox, oy)) {
             val dronePath = Path().apply {
@@ -514,7 +517,7 @@ private fun DrawScope.drawNextGenHero(
                 topLeft = Offset(px - r * 1.4f, py - r * 1.4f),
                 size = Size(r * 2.8f, r * 2.8f),
                 style = Stroke(width = 4.5f, cap = StrokeCap.Round),
-                blendMode = BlendMode.Plus
+                blendMode = addBlend
             )
             drawArc(
                 color = SolarGold,
@@ -524,7 +527,7 @@ private fun DrawScope.drawNextGenHero(
                 topLeft = Offset(px - r * 1.4f, py - r * 1.4f),
                 size = Size(r * 2.8f, r * 2.8f),
                 style = Stroke(width = 4.5f, cap = StrokeCap.Round),
-                blendMode = BlendMode.Plus
+                blendMode = addBlend
             )
         }
     }
@@ -535,7 +538,8 @@ private fun DrawScope.drawNextGenEnemy(
     w: Float,
     h: Float,
     minDim: Float,
-    animTime: Float
+    animTime: Float,
+    addBlend: BlendMode = BlendMode.Plus
 ) {
     val ex = e.x * w
     val ey = e.y * h
@@ -544,7 +548,7 @@ private fun DrawScope.drawNextGenEnemy(
 
     when (e.kind) {
         EnemyKind.SCOUT_DRONE -> {
-            drawCircle(DangerRed.copy(alpha = 0.22f), r * 1.45f, Offset(ex, ey), blendMode = BlendMode.Plus)
+            drawCircle(DangerRed.copy(alpha = 0.22f), r * 1.45f, Offset(ex, ey), blendMode = addBlend)
             val path = Path().apply {
                 moveTo(ex, ey + r * 1.05f)
                 lineTo(ex - r * 0.98f, ey - r * 0.65f)
@@ -558,10 +562,10 @@ private fun DrawScope.drawNextGenEnemy(
                 else Brush.linearGradient(listOf(Color(0xFFFF7A8A), DangerRed, Color(0xFF5D0A1B)), Offset(ex - r, ey - r), Offset(ex + r, ey + r))
             )
             drawPath(path, ComicInk, style = Stroke(width = 3.2f))
-            drawCircle(Color.White, r * 0.19f, Offset(ex, ey + r * 0.05f), blendMode = BlendMode.Plus)
+            drawCircle(Color.White, r * 0.19f, Offset(ex, ey + r * 0.05f), blendMode = addBlend)
         }
         EnemyKind.HEAVY_GUNNER -> {
-            drawCircle(Color(0xFFFF6D00).copy(alpha = 0.22f), r * 1.4f, Offset(ex, ey), blendMode = BlendMode.Plus)
+            drawCircle(Color(0xFFFF6D00).copy(alpha = 0.22f), r * 1.4f, Offset(ex, ey), blendMode = addBlend)
             val body = Path().apply {
                 moveTo(ex - r * 0.6f, ey - r * 0.8f)
                 lineTo(ex + r * 0.6f, ey - r * 0.8f)
@@ -582,7 +586,7 @@ private fun DrawScope.drawNextGenEnemy(
             drawEnemyHpBar(ex, ey - r * 1.08f, r * 1.6f, e.hp.toFloat() / e.maxHp, SolarGold)
         }
         EnemyKind.SHADOW_DIVER -> {
-            drawCircle(NovaViolet.copy(alpha = 0.28f), r * 1.5f, Offset(ex, ey), blendMode = BlendMode.Plus)
+            drawCircle(NovaViolet.copy(alpha = 0.28f), r * 1.5f, Offset(ex, ey), blendMode = addBlend)
             val path = Path().apply {
                 moveTo(ex, ey + r * 1.25f)
                 lineTo(ex - r * 0.9f, ey - r * 0.85f)
@@ -603,7 +607,7 @@ private fun DrawScope.drawNextGenEnemy(
                 brush = Brush.radialGradient(listOf(siren.copy(alpha = 0.5f), Color.Transparent), Offset(ex, ey), r * 2.0f),
                 radius = r * 2.0f,
                 center = Offset(ex, ey),
-                blendMode = BlendMode.Plus
+                blendMode = addBlend
             )
             drawRoundRect(
                 brush = if (flash) Brush.linearGradient(listOf(Color.White, Color.White))
@@ -628,7 +632,7 @@ private fun DrawScope.drawNextGenEnemy(
                 brush = Brush.radialGradient(listOf(NovaMagenta.copy(alpha = 0.65f), NovaViolet.copy(alpha = 0.2f), Color.Transparent), Offset(ex, ey), r * 2.2f),
                 radius = r * 2.2f,
                 center = Offset(ex, ey),
-                blendMode = BlendMode.Plus
+                blendMode = addBlend
             )
             drawCircle(
                 brush = if (flash) Brush.radialGradient(listOf(Color.White, Color.White))
@@ -640,7 +644,7 @@ private fun DrawScope.drawNextGenEnemy(
                 drawHexagon(Offset(ex, ey), r * 1.24f, VoltCyan.copy(alpha = 0.85f), 2.5f)
                 for (k in 0 until 3) {
                     val a = k * (PI * 2 / 3).toFloat()
-                    drawCircle(Color.White, r * 0.16f, Offset(ex + cos(a) * r * 1.24f, ey + sin(a) * r * 1.24f), blendMode = BlendMode.Plus)
+                    drawCircle(Color.White, r * 0.16f, Offset(ex + cos(a) * r * 1.24f, ey + sin(a) * r * 1.24f), blendMode = addBlend)
                 }
             }
             drawEnemyHpBar(ex, ey - r * 1.44f, r * 1.85f, e.hp.toFloat() / e.maxHp, NovaMagenta)
@@ -650,7 +654,7 @@ private fun DrawScope.drawNextGenEnemy(
                 brush = Brush.radialGradient(listOf(EmeraldHero.copy(alpha = 0.45f), Color.Transparent), Offset(ex, ey), r * 1.9f),
                 radius = r * 1.9f,
                 center = Offset(ex, ey),
-                blendMode = BlendMode.Plus
+                blendMode = addBlend
             )
             drawCircle(
                 brush = if (flash) Brush.radialGradient(listOf(Color.White, Color.White))
@@ -667,13 +671,13 @@ private fun DrawScope.drawNextGenEnemy(
                 brush = Brush.radialGradient(listOf(NovaMagenta.copy(alpha = 0.5f), Color.Transparent), Offset(ex, ey), r * 1.8f),
                 radius = r * 1.8f,
                 center = Offset(ex, ey),
-                blendMode = BlendMode.Plus
+                blendMode = addBlend
             )
             drawCircle(if (flash) Color.White else NovaViolet.copy(alpha = 0.72f), r, Offset(ex, ey))
-            drawCircle(NovaMagenta, r * 0.85f, Offset(ex, ey), style = Stroke(width = 3f), blendMode = BlendMode.Plus)
+            drawCircle(NovaMagenta, r * 0.85f, Offset(ex, ey), style = Stroke(width = 3f), blendMode = addBlend)
             drawCircle(Color.White, r * 0.24f, Offset(ex, ey))
         }
-        EnemyKind.BOSS -> drawNextGenBoss(e, ex, ey, r, animTime, flash)
+        EnemyKind.BOSS -> drawNextGenBoss(e, ex, ey, r, animTime, flash, addBlend)
     }
 }
 
@@ -683,7 +687,8 @@ private fun DrawScope.drawNextGenBoss(
     ey: Float,
     r: Float,
     animTime: Float,
-    flash: Boolean
+    flash: Boolean,
+    addBlend: BlendMode = BlendMode.Plus
 ) {
     val vt = e.villainType ?: VillainType.DRONE_COMMANDER
 
@@ -696,7 +701,7 @@ private fun DrawScope.drawNextGenBoss(
         ),
         radius = r * 2.3f,
         center = Offset(ex, ey),
-        blendMode = BlendMode.Plus
+        blendMode = addBlend
     )
 
     // Reactive hexagonal armor dome for Titán de Hierro
@@ -728,7 +733,7 @@ private fun DrawScope.drawNextGenBoss(
             rotate(-animTime * 145f, Offset(ex, ey)) {
                 for (k in 0 until 6) {
                     val a = k * (PI / 3).toFloat()
-                    drawCircle(VoltCyan, r * 0.14f, Offset(ex + cos(a) * r * 1.32f, ey + sin(a) * r * 1.32f), blendMode = BlendMode.Plus)
+                    drawCircle(VoltCyan, r * 0.14f, Offset(ex + cos(a) * r * 1.32f, ey + sin(a) * r * 1.32f), blendMode = addBlend)
                 }
             }
         }
@@ -741,7 +746,7 @@ private fun DrawScope.drawNextGenBoss(
                     size = Size(r * 0.52f, r * 0.9f),
                     cornerRadius = CornerRadius(8f, 8f)
                 )
-                drawCircle(SolarCrimson, r * 0.12f, Offset(ex + ox, ey + r * 0.18f), blendMode = BlendMode.Plus)
+                drawCircle(SolarCrimson, r * 0.12f, Offset(ex + ox, ey + r * 0.18f), blendMode = addBlend)
             }
         }
         VillainType.EMPRESS_UMBRA -> {
@@ -755,7 +760,7 @@ private fun DrawScope.drawNextGenBoss(
                     topLeft = Offset(ex - r * 1.4f, ey - r * 1.4f),
                     size = Size(r * 2.8f, r * 2.8f),
                     style = Stroke(width = 7f),
-                    blendMode = BlendMode.Plus
+                    blendMode = addBlend
                 )
             }
         }
@@ -763,7 +768,7 @@ private fun DrawScope.drawNextGenBoss(
             rotate(animTime * 88f, Offset(ex, ey)) {
                 for (k in 0 until 6) {
                     val a = k * (PI / 3).toFloat()
-                    drawCircle(SolarGold, r * 0.16f, Offset(ex + cos(a) * r * 1.38f, ey + sin(a) * r * 1.38f), blendMode = BlendMode.Plus)
+                    drawCircle(SolarGold, r * 0.16f, Offset(ex + cos(a) * r * 1.38f, ey + sin(a) * r * 1.38f), blendMode = addBlend)
                 }
             }
         }
@@ -777,7 +782,7 @@ private fun DrawScope.drawNextGenBoss(
                     topLeft = Offset(ex - r * 1.45f, ey - r * 1.45f),
                     size = Size(r * 2.9f, r * 2.9f),
                     style = Stroke(width = 6.5f),
-                    blendMode = BlendMode.Plus
+                    blendMode = addBlend
                 )
             }
         }
@@ -789,7 +794,7 @@ private fun DrawScope.drawNextGenBoss(
                     size = Size(r * 0.56f, r * 0.98f),
                     cornerRadius = CornerRadius(8f, 8f)
                 )
-                drawCircle(SolarGold, r * 0.14f, Offset(ex + ox, ey), blendMode = BlendMode.Plus)
+                drawCircle(SolarGold, r * 0.14f, Offset(ex + ox, ey), blendMode = addBlend)
             }
         }
         VillainType.OMEGA_NEXUS -> {
@@ -805,7 +810,64 @@ private fun DrawScope.drawNextGenBoss(
                     topLeft = Offset(ex - r * 1.4f, ey - r * 1.4f),
                     size = Size(r * 2.8f, r * 2.8f),
                     style = Stroke(width = 6.5f),
-                    blendMode = BlendMode.Plus
+                    blendMode = addBlend
+                )
+            }
+        }
+        VillainType.FROST_SPECTER -> {
+            rotate(animTime * 72f, Offset(ex, ey)) {
+                for (k in 0 until 6) {
+                    val a = k * (PI / 3).toFloat()
+                    val px = ex + cos(a) * r * 1.42f
+                    val py = ey + sin(a) * r * 1.42f
+                    val shard = Path().apply {
+                        moveTo(px, py - r * 0.28f)
+                        lineTo(px + r * 0.14f, py)
+                        lineTo(px, py + r * 0.28f)
+                        lineTo(px - r * 0.14f, py)
+                        close()
+                    }
+                    drawPath(shard, Color(0xFFE1F5FE))
+                }
+            }
+        }
+        VillainType.VENOM_VIPER -> {
+            rotate(-animTime * 110f, Offset(ex, ey)) {
+                for (k in 0 until 5) {
+                    val a = k * (PI * 2 / 5).toFloat()
+                    drawCircle(
+                        color = Color(0xFF76FF03),
+                        radius = r * 0.18f,
+                        center = Offset(ex + cos(a) * r * 1.38f, ey + sin(a) * r * 1.38f),
+                        blendMode = addBlend
+                    )
+                }
+            }
+            drawArc(
+                color = Color(0xFF00E676).copy(alpha = 0.72f),
+                startAngle = 200f,
+                sweepAngle = 140f,
+                useCenter = false,
+                topLeft = Offset(ex - r * 1.45f, ey - r * 1.45f),
+                size = Size(r * 2.9f, r * 2.9f),
+                style = Stroke(width = 7f, cap = StrokeCap.Round),
+                blendMode = addBlend
+            )
+        }
+        VillainType.VOID_ARCHITECT -> {
+            rotate(animTime * 68f, Offset(ex, ey)) {
+                drawHexagon(Offset(ex, ey), r * 1.66f, Color(0xFF651FFF), 5f)
+            }
+            rotate(-animTime * 90f, Offset(ex, ey)) {
+                drawArc(
+                    brush = Brush.sweepGradient(listOf(Color(0xFF651FFF), SolarCrimson, Color.White, Color(0xFF651FFF)), Offset(ex, ey)),
+                    startAngle = 0f,
+                    sweepAngle = 320f,
+                    useCenter = false,
+                    topLeft = Offset(ex - r * 1.44f, ey - r * 1.44f),
+                    size = Size(r * 2.88f, r * 2.88f),
+                    style = Stroke(width = 7.5f),
+                    blendMode = addBlend
                 )
             }
         }
@@ -839,8 +901,8 @@ private fun DrawScope.drawNextGenBoss(
         size = Size(r * 1.28f, r * 0.34f),
         cornerRadius = CornerRadius(10f, 10f)
     )
-    drawCircle(vt.accentColor, r * 0.17f, Offset(ex - r * 0.28f, ey - r * 0.07f), blendMode = BlendMode.Plus)
-    drawCircle(vt.accentColor, r * 0.17f, Offset(ex + r * 0.28f, ey - r * 0.07f), blendMode = BlendMode.Plus)
+    drawCircle(vt.accentColor, r * 0.17f, Offset(ex - r * 0.28f, ey - r * 0.07f), blendMode = addBlend)
+    drawCircle(vt.accentColor, r * 0.17f, Offset(ex + r * 0.28f, ey - r * 0.07f), blendMode = addBlend)
     drawCircle(Color.White, r * 0.08f, Offset(ex - r * 0.28f, ey - r * 0.07f))
     drawCircle(Color.White, r * 0.08f, Offset(ex + r * 0.28f, ey - r * 0.07f))
 
@@ -848,11 +910,11 @@ private fun DrawScope.drawNextGenBoss(
         brush = Brush.radialGradient(listOf(Color.White, vt.accentColor, Color.Transparent), Offset(ex, ey + r * 0.32f), r * 0.58f),
         radius = r * 0.58f,
         center = Offset(ex, ey + r * 0.32f),
-        blendMode = BlendMode.Plus
+        blendMode = addBlend
     )
 }
 
-private fun DrawScope.drawHexagon(center: Offset, radius: Float, color: Color, strokeWidth: Float) {
+private fun DrawScope.drawHexagon(center: Offset, radius: Float, color: Color, strokeWidth: Float, addBlend: BlendMode = BlendMode.Plus) {
     val path = Path()
     for (i in 0 until 6) {
         val angle = (i * 60f - 30f) * (PI / 180f).toFloat()
@@ -861,7 +923,7 @@ private fun DrawScope.drawHexagon(center: Offset, radius: Float, color: Color, s
         if (i == 0) path.moveTo(px, py) else path.lineTo(px, py)
     }
     path.close()
-    drawPath(path, color = color, style = Stroke(width = strokeWidth), blendMode = BlendMode.Plus)
+    drawPath(path, color = color, style = Stroke(width = strokeWidth), blendMode = addBlend)
 }
 
 private fun DrawScope.drawEnemyHpBar(cx: Float, y: Float, width: Float, frac: Float, color: Color) {

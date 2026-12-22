@@ -106,7 +106,7 @@ object GameCatalog {
             chapter = 8,
             type = MissionType.MAIN,
             title = "La Batalla por Metrópolis",
-            description = "Capítulo final: enfrenta al Nexo Omega antes de que apague la ciudad para siempre.",
+            description = "Enfrenta al Nexo Omega antes de que apague la ciudad para siempre.",
             district = CityDistrict.CENTRO_SOLAR,
             objectiveType = ObjectiveType.DEFEAT_VILLAIN,
             targetCount = 1,
@@ -114,6 +114,48 @@ object GameCatalog {
             difficulty = 4,
             villain = VillainType.OMEGA_NEXUS,
             prerequisiteId = "main_7"
+        ),
+        MissionDefinition(
+            id = "main_9",
+            chapter = 9,
+            type = MissionType.MAIN,
+            title = "Tormenta Cero",
+            description = "Espectro Glacial congela Torre Voltio con ventiscas y pulsos EMP helados.",
+            district = CityDistrict.TORRE_VOLTIO,
+            objectiveType = ObjectiveType.DEFEAT_VILLAIN,
+            targetCount = 1,
+            xpReward = 1220,
+            difficulty = 4,
+            villain = VillainType.FROST_SPECTER,
+            prerequisiteId = "main_8"
+        ),
+        MissionDefinition(
+            id = "main_10",
+            chapter = 10,
+            type = MissionType.MAIN,
+            title = "Veneno en Puerto Negro",
+            description = "Víbora Tóxica libera clones ácidos y agujas venenosas en los muelles.",
+            district = CityDistrict.PUERTO_NEGRO,
+            objectiveType = ObjectiveType.DEFEAT_VILLAIN,
+            targetCount = 1,
+            xpReward = 1350,
+            difficulty = 4,
+            villain = VillainType.VENOM_VIPER,
+            prerequisiteId = "main_9"
+        ),
+        MissionDefinition(
+            id = "main_11",
+            chapter = 11,
+            type = MissionType.MAIN,
+            title = "Juicio del Vacío",
+            description = "Batalla final definitiva: detén al Arquitecto del Vacío en el Observatorio.",
+            district = CityDistrict.OBSERVATORIO_NOVA,
+            objectiveType = ObjectiveType.DEFEAT_VILLAIN,
+            targetCount = 1,
+            xpReward = 1600,
+            difficulty = 4,
+            villain = VillainType.VOID_ARCHITECT,
+            prerequisiteId = "main_10"
         )
     )
 
@@ -126,11 +168,11 @@ object GameCatalog {
             description = "Intercepta a los drones ladrones antes de que escapen con el botín.",
             district = CityDistrict.BOVEDA_AUREA,
             objectiveType = ObjectiveType.INTERCEPT_THIEVES,
-            targetCount = 6,
-            xpReward = 110,
-            difficulty = 1,
+            targetCount = 8,
+            xpReward = 145,
+            difficulty = 2,
             storyVillainName = "Saqueador Alfa",
-            timeLimitSec = 55
+            timeLimitSec = 48
         ),
         MissionDefinition(
             id = "side_cores",
@@ -141,10 +183,10 @@ object GameCatalog {
             district = CityDistrict.PUERTO_NEGRO,
             objectiveType = ObjectiveType.DESTROY_CORES,
             targetCount = 3,
-            xpReward = 135,
-            difficulty = 2,
+            xpReward = 175,
+            difficulty = 3,
             storyVillainName = "Doctor Pulso",
-            timeLimitSec = 45
+            timeLimitSec = 38
         ),
         MissionDefinition(
             id = "side_civilians",
@@ -154,9 +196,9 @@ object GameCatalog {
             description = "Protege a los drones de auxilio mientras repeles la emboscada enemiga.",
             district = CityDistrict.TORRE_VOLTIO,
             objectiveType = ObjectiveType.PROTECT_CIVILIANS,
-            targetCount = 10,
-            xpReward = 145,
-            difficulty = 2,
+            targetCount = 14,
+            xpReward = 185,
+            difficulty = 3,
             storyVillainName = "Capitana Escarlata",
             timeLimitSec = null
         ),
@@ -168,9 +210,9 @@ object GameCatalog {
             description = "Patrulla los tejados y elimina a toda la escuadra de cazas nocturnos.",
             district = CityDistrict.CENTRO_SOLAR,
             objectiveType = ObjectiveType.DEFEAT_WAVE,
-            targetCount = 14,
-            xpReward = 125,
-            difficulty = 2,
+            targetCount = 18,
+            xpReward = 165,
+            difficulty = 3,
             storyVillainName = "Cazador Nocturno",
             timeLimitSec = null
         ),
@@ -182,11 +224,11 @@ object GameCatalog {
             description = "Frena el convoy clandestino enviado por el Dron Comandante.",
             district = CityDistrict.PUERTO_NEGRO,
             objectiveType = ObjectiveType.INTERCEPT_THIEVES,
-            targetCount = 7,
-            xpReward = 155,
+            targetCount = 9,
+            xpReward = 205,
             difficulty = 3,
             storyVillainName = "Dron Comandante",
-            timeLimitSec = 52
+            timeLimitSec = 44
         ),
         MissionDefinition(
             id = "side_reactor_storm",
@@ -197,10 +239,10 @@ object GameCatalog {
             district = CityDistrict.TORRE_VOLTIO,
             objectiveType = ObjectiveType.DESTROY_CORES,
             targetCount = 3,
-            xpReward = 170,
-            difficulty = 3,
+            xpReward = 225,
+            difficulty = 4,
             storyVillainName = "Electro-Mente",
-            timeLimitSec = 42
+            timeLimitSec = 34
         ),
         MissionDefinition(
             id = "side_sky_rescue",
@@ -210,9 +252,9 @@ object GameCatalog {
             description = "Escolta los drones médicos bajo fuego de la artillería del Titán de Hierro.",
             district = CityDistrict.OBSERVATORIO_NOVA,
             objectiveType = ObjectiveType.PROTECT_CIVILIANS,
-            targetCount = 12,
-            xpReward = 185,
-            difficulty = 3,
+            targetCount = 16,
+            xpReward = 240,
+            difficulty = 4,
             storyVillainName = "Titán de Hierro",
             timeLimitSec = null
         ),
@@ -224,8 +266,8 @@ object GameCatalog {
             description = "Enfrenta la oleada de élite enviada por la Emperatriz Umbra.",
             district = CityDistrict.BOVEDA_AUREA,
             objectiveType = ObjectiveType.DEFEAT_WAVE,
-            targetCount = 18,
-            xpReward = 205,
+            targetCount = 24,
+            xpReward = 270,
             difficulty = 4,
             storyVillainName = "Emperatriz Umbra",
             timeLimitSec = null

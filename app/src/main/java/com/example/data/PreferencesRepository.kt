@@ -1,5 +1,6 @@
 package com.example.data
 
+import android.app.ActivityManager
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
@@ -46,7 +47,18 @@ class PreferencesRepository(private val context: Context) {
         val LARGE_CONTROLS = booleanPreferencesKey("large_controls")
     }
 
+    private val isLowEndDevice: Boolean by lazy {
+        val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+        val lowRam = am?.isLowRamDevice == true
+        val smallHeap = (am?.memoryClass ?: 256) <= 128
+        val fewCores = Runtime.getRuntime().availableProcessors() <= 4
+        lowRam || smallHeap || fewCores
+    }
+
     val progressFlow: Flow<PlayerProgress> = context.titanesDataStore.data.map { prefs ->
+        val defaultQuality = if (isLowEndDevice) GraphicsQuality.LOW.id else GraphicsQuality.HIGH.id
+        val defaultFps = if (isLowEndDevice) 30 else 60
+        val defaultEffects = !isLowEndDevice
         PlayerProgress(
             selectedHeroId = prefs[Keys.SELECTED_HERO] ?: "solarius",
             level = prefs[Keys.LEVEL] ?: 1,
@@ -62,11 +74,11 @@ class PreferencesRepository(private val context: Context) {
             musicVolume = (prefs[Keys.MUSIC_VOLUME] ?: 0.45f).coerceIn(0f, 1f),
             voicesEnabled = prefs[Keys.VOICES_ENABLED] ?: true,
             voicesVolume = (prefs[Keys.VOICES_VOLUME] ?: 0.90f).coerceIn(0f, 1f),
-            graphicsQualityId = prefs[Keys.GRAPHICS_QUALITY] ?: GraphicsQuality.HIGH.id,
-            targetFps = prefs[Keys.TARGET_FPS] ?: 60,
+            graphicsQualityId = prefs[Keys.GRAPHICS_QUALITY] ?: defaultQuality,
+            targetFps = prefs[Keys.TARGET_FPS] ?: defaultFps,
             showFpsCounter = prefs[Keys.SHOW_FPS_COUNTER] ?: false,
-            particlesEnabled = prefs[Keys.PARTICLES_ENABLED] ?: true,
-            bloomEnabled = prefs[Keys.BLOOM_ENABLED] ?: true,
+            particlesEnabled = prefs[Keys.PARTICLES_ENABLED] ?: defaultEffects,
+            bloomEnabled = prefs[Keys.BLOOM_ENABLED] ?: defaultEffects,
             hapticsEnabled = prefs[Keys.HAPTICS_ENABLED] ?: true,
             reduceMotion = prefs[Keys.REDUCE_MOTION] ?: false,
             highContrast = prefs[Keys.HIGH_CONTRAST] ?: false,
