@@ -45,6 +45,9 @@ class GameEngine(
     private val hero: HeroType,
     private val unlockedPowers: Set<PowerId>,
     private val heroLevel: Int,
+    private val heroPowerUpgrades: Int = 0,
+    private val heroSpeedUpgrades: Int = 0,
+    private val heroEnergyUpgrades: Int = 0,
     private val onShoot: () -> Unit = {},
     private val onHit: () -> Unit = {},
     private val onExplosion: () -> Unit = {},
@@ -79,45 +82,64 @@ class GameEngine(
     private val hasCosmicAegis = unlockedPowers.contains(PowerId.COSMIC_AEGIS)
     private val hasSupernovaMaster = unlockedPowers.contains(PowerId.SUPERNOVA_MASTER)
     private val hasInfiniteTitan = unlockedPowers.contains(PowerId.INFINITE_TITAN)
+    private val hasHyperCore = unlockedPowers.contains(PowerId.HYPER_CORE)
+    private val hasStarlightAegis = unlockedPowers.contains(PowerId.STARLIGHT_AEGIS)
+    private val hasQuantumDrive = unlockedPowers.contains(PowerId.QUANTUM_DRIVE)
+    private val hasGalacticStorm = unlockedPowers.contains(PowerId.GALACTIC_STORM)
+    private val hasGodModeTitan = unlockedPowers.contains(PowerId.GOD_MODE_TITAN)
 
-    private val scaledStats = hero.scaledStats(heroLevel)
+    private val scaledStats = hero.scaledStats(
+        level = heroLevel,
+        powerUpgrades = heroPowerUpgrades,
+        speedUpgrades = heroSpeedUpgrades,
+        energyUpgrades = heroEnergyUpgrades
+    )
     private val levelDamageBonus =
         (if (hasOmegaAscension) 1.25f else 1f) *
             (if (hasPlasmaOverload) 1.15f else 1f) *
             (if (hasSupernovaMaster) 1.30f else 1f) *
-            (if (hasInfiniteTitan) 1.45f else 1f)
+            (if (hasInfiniteTitan) 1.45f else 1f) *
+            (if (hasHyperCore) 1.20f else 1f) *
+            (if (hasGodModeTitan) 1.50f else 1f)
     private val effectiveDashCooldown = scaledStats.dashCooldown *
         (if (hasLaunchShield) 0.75f else 1f) *
         (if (hasPhaseReflex) 0.78f else 1f) *
-        (if (hasInfiniteTitan) 0.80f else 1f)
+        (if (hasInfiniteTitan) 0.80f else 1f) *
+        (if (hasQuantumDrive) 0.80f else 1f)
+    val dashMaxCooldown: Float get() = effectiveDashCooldown
     private val dashInvulnDuration = if (hasPhaseReflex) 0.70f else 0.45f
     private val dashShockwaveRadius = if (hasDashShockwave) {
-        if (hasStormSurge) 0.39f else 0.28f
+        if (hasGalacticStorm) 0.44f else if (hasStormSurge) 0.39f else 0.28f
     } else 0.12f
     private val magnetRadius = if (hasEnergyMagnet) 0.34f else 0.14f
     private val energyChargeMult = scaledStats.energyChargeMult *
         (if (hasEnergyMagnet) 1.32f else 1.0f) *
         (if (hasPlasmaOverload) 1.15f else 1.0f) *
-        (if (hasApexBattery) 1.40f else 1.0f)
+        (if (hasApexBattery) 1.40f else 1.0f) *
+        (if (hasHyperCore) 1.20f else 1.0f)
     private val bulletSpeedMult = (if (hasHyperCadence) 1.18f else 1.0f) *
         (if (hasSonicBarrage) 1.22f else 1.0f)
     private val cadenceMult = (if (hasHyperCadence) 0.75f else 1.0f) *
-        (if (hasSonicBarrage) 0.82f else 1.0f)
-    private val hasRegenShield = hasOmegaAscension || hasCosmicAegis || hasNovaCore
+        (if (hasSonicBarrage) 0.82f else 1.0f) *
+        (if (hasQuantumDrive) 0.80f else 1.0f)
+    private val hasRegenShield = hasOmegaAscension || hasCosmicAegis || hasNovaCore || hasStarlightAegis
     private val shieldRegenInterval = when {
+        hasStarlightAegis -> 6f
         hasCosmicAegis -> 9f
         hasNovaCore -> 14f
         else -> 18f
     }
     private val superBonusMult = (if (hasTitanFury) 1.35f else 1.0f) *
         (if (hasStormSurge) 1.30f else 1.0f) *
-        (if (hasInfiniteTitan) 1.40f else 1.0f)
+        (if (hasInfiniteTitan) 1.40f else 1.0f) *
+        (if (hasGalacticStorm) 1.35f else 1.0f) *
+        (if (hasGodModeTitan) 1.50f else 1.0f)
 
     // Stronger scaling enemy threat across ALL missions (main & side)
     private val diffMult = 1f + (mission.difficulty - 1) * 0.22f
-    private val chapterBonus = if (mission.chapter > 0) (mission.chapter - 1) * 0.09f else 0.18f
+    private val chapterBonus = if (mission.chapter > 0) (mission.chapter - 1) * 0.05f else 0.18f
     private val enemyHpScale = (1.22f + chapterBonus) * (1f + (mission.difficulty - 1) * 0.16f)
-    private val enemyBulletSpeedScale = (1.14f + (mission.difficulty - 1) * 0.09f).coerceAtMost(1.52f)
+    private val enemyBulletSpeedScale = (1.14f + (mission.difficulty - 1) * 0.09f).coerceAtMost(1.58f)
     private var hazardTimer = (6.8f - mission.difficulty * 0.65f).coerceAtLeast(3.8f)
     private var bossEnraged = false
 
@@ -128,7 +150,9 @@ class GameEngine(
         (if (hasVitalArmor) 2 else 0) +
         (if (hasNovaCore) 1 else 0) +
         (if (hasTitanVitality) 2 else 0) +
-        (if (hasInfiniteTitan) 1 else 0)).coerceAtMost(10)
+        (if (hasInfiniteTitan) 1 else 0) +
+        (if (hasStarlightAegis) 1 else 0) +
+        (if (hasGodModeTitan) 1 else 0)).coerceAtMost(10)
     private var player = PlayerEntity(
         x = 0.5f,
         y = 0.78f,

@@ -27,10 +27,12 @@ import androidx.compose.material.icons.filled.AccessibilityNew
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Contrast
 import androidx.compose.material.icons.filled.DisplaySettings
+import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Flare
 import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.Grain
 import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.MonetizationOn
 import androidx.compose.material.icons.filled.MotionPhotosOff
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.RecordVoiceOver
@@ -49,6 +51,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
@@ -159,6 +162,114 @@ fun SettingsOverlay(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
+                // === SECTION: GAME COMPLETION (%) ===
+                item {
+                    val stats = progress.completionStats()
+                    SettingsSectionHeader(
+                        icon = Icons.Filled.EmojiEvents,
+                        title = stringResource(R.string.settings_section_progress),
+                        accent = if (stats.isComplete100) EmeraldHero else ViceSunsetGold
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    ComicPanel(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("settings_progress_panel"),
+                        backgroundColor = SurfaceCard,
+                        borderColor = if (stats.isComplete100) EmeraldHero else ViceHotPink.copy(alpha = 0.72f),
+                        shadowOffset = 3.dp
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.settings_progress_total, stats.percent),
+                                    style = MaterialTheme.typography.headlineMedium,
+                                    color = if (stats.isComplete100) EmeraldHero else ViceSunsetGold
+                                )
+                                Surface(
+                                    color = ViceSunsetGold.copy(alpha = 0.16f),
+                                    shape = RoundedCornerShape(999.dp),
+                                    border = BorderStroke(1.dp, ViceSunsetGold)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.MonetizationOn,
+                                            contentDescription = null,
+                                            tint = ViceSunsetGold,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                        Text(
+                                            text = stringResource(R.string.tokens_balance, progress.tokens),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = ViceSunsetGold
+                                        )
+                                    }
+                                }
+                            }
+
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(12.dp)
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(ComicInk)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth(stats.fraction.coerceIn(0f, 1f))
+                                        .height(12.dp)
+                                        .background(
+                                            Brush.horizontalGradient(
+                                                if (stats.isComplete100) {
+                                                    listOf(EmeraldHero, VoltCyan, ViceSunsetGold)
+                                                } else {
+                                                    listOf(ViceSunsetGold, ViceCoral, ViceHotPink, ViceAqua)
+                                                }
+                                            )
+                                        )
+                                )
+                            }
+
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    ProgressMiniChip("Principales", "${stats.mainDone}/${stats.mainTotal}", ViceSunsetGold, Modifier.weight(1f))
+                                    ProgressMiniChip("Secundarias", "${stats.sideDone}/${stats.sideTotal}", VoltCyan, Modifier.weight(1f))
+                                }
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    ProgressMiniChip("Niveles", "${stats.heroLevelsDone}/${stats.heroLevelsTotal}", ViceCoral, Modifier.weight(1f))
+                                    ProgressMiniChip("Poderes", "${stats.powersDone}/${stats.powersTotal}", NovaViolet, Modifier.weight(1f))
+                                }
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    ProgressMiniChip("Mejoras", "${stats.upgradesDone}/${stats.upgradesTotal}", EmeraldHero, Modifier.weight(1f))
+                                    ProgressMiniChip("Trajes", "${stats.outfitsDone}/${stats.outfitsTotal}", ViceHotPink, Modifier.weight(1f))
+                                }
+                            }
+
+                            Text(
+                                text = stringResource(
+                                    if (stats.isComplete100) R.string.settings_progress_unlocked_100
+                                    else R.string.settings_progress_hint_100
+                                ),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (stats.isComplete100) EmeraldHero else ViceAqua
+                            )
+                        }
+                    }
+                }
+
                 // === SECTION: AUDIO ===
                 item {
                     SettingsSectionHeader(
@@ -655,5 +766,29 @@ private fun SettingsToggleRow(
             ),
             modifier = Modifier.testTag(testTag)
         )
+    }
+}
+
+@Composable
+private fun ProgressMiniChip(
+    label: String,
+    value: String,
+    accent: Color,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier,
+        color = ComicInk.copy(alpha = 0.55f),
+        shape = RoundedCornerShape(10.dp),
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.45f))
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(label, style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+            Text(value, style = MaterialTheme.typography.labelSmall, color = accent)
+        }
     }
 }

@@ -38,8 +38,8 @@ enum class HeroType(
         secondaryColor = Color(0xFFFF8F00),
         portraitRes = R.drawable.img_hero_solar,
         powerStat = 0.25f,
-        speedStat = 0.50f,
-        energyStat = 0.50f,
+        speedStat = 0.25f,
+        energyStat = 0.25f,
         moveSpeed = 1.0f,
         fireInterval = 0.21f,
         bulletDamage = 18,
@@ -57,8 +57,8 @@ enum class HeroType(
         secondaryColor = Color(0xFF80F5FF),
         portraitRes = R.drawable.img_hero_volt,
         powerStat = 0.25f,
-        speedStat = 0.50f,
-        energyStat = 0.50f,
+        speedStat = 0.25f,
+        energyStat = 0.25f,
         moveSpeed = 1.24f,
         fireInterval = 0.16f,
         bulletDamage = 12,
@@ -76,8 +76,8 @@ enum class HeroType(
         secondaryColor = Color(0xFFE0B3FF),
         portraitRes = R.drawable.img_hero_nova,
         powerStat = 0.25f,
-        speedStat = 0.50f,
-        energyStat = 0.50f,
+        speedStat = 0.25f,
+        energyStat = 0.25f,
         moveSpeed = 0.92f,
         fireInterval = 0.29f,
         bulletDamage = 30,
@@ -87,37 +87,50 @@ enum class HeroType(
         dashName = "Desfase Cósmico"
     );
 
-    fun scaledStats(level: Int): HeroScaledStats {
+    fun scaledStats(
+        level: Int,
+        powerUpgrades: Int = 0,
+        speedUpgrades: Int = 0,
+        energyUpgrades: Int = 0
+    ): HeroScaledStats {
         val lvl = level.coerceIn(1, PlayerProgress.MAX_LEVEL)
         val bonusSteps = (lvl - 1).coerceIn(0, PlayerProgress.MAX_LEVEL - 1)
         val progress = bonusSteps / (PlayerProgress.MAX_LEVEL - 1).toFloat()
-        val powerMult = 1f + bonusSteps * 0.04f
-        val speedMult = 1f + bonusSteps * 0.012f
-        val fireIntervalMult = (1f - bonusSteps * 0.009f).coerceAtLeast(0.56f)
-        val dashCooldownMult = (1f - bonusSteps * 0.010f).coerceAtLeast(0.51f)
-        val energyChargeMult = 1f + bonusSteps * 0.025f
-        val ultDamageMult = 1f + bonusSteps * 0.05f
+        val pUp = powerUpgrades.coerceIn(0, PlayerProgress.MAX_STAT_UPGRADES)
+        val sUp = speedUpgrades.coerceIn(0, PlayerProgress.MAX_STAT_UPGRADES)
+        val eUp = energyUpgrades.coerceIn(0, PlayerProgress.MAX_STAT_UPGRADES)
+
+        val powerMult = (1f + bonusSteps * 0.028f) * (1f + pUp * 0.06f)
+        val speedMult = (1f + bonusSteps * 0.006f) * (1f + sUp * 0.03f)
+        val fireIntervalMult = ((1f - bonusSteps * 0.0038f).coerceAtLeast(0.45f) * (1f - sUp * 0.022f)).coerceAtLeast(0.36f)
+        val dashCooldownMult = ((1f - bonusSteps * 0.0040f).coerceAtLeast(0.42f) * (1f - sUp * 0.025f)).coerceAtLeast(0.32f)
+        val energyChargeMult = (1f + bonusSteps * 0.014f) * (1f + eUp * 0.08f)
+        val ultDamageMult = (1f + bonusSteps * 0.032f) * (1f + pUp * 0.06f)
 
         return HeroScaledStats(
             level = lvl,
             bulletDamage = (bulletDamage * powerMult).toInt().coerceAtLeast(bulletDamage),
             moveSpeed = moveSpeed * speedMult,
-            fireInterval = (fireInterval * fireIntervalMult).coerceAtLeast(0.085f),
-            dashCooldown = (dashCooldown * dashCooldownMult).coerceAtLeast(1.1f),
+            fireInterval = (fireInterval * fireIntervalMult).coerceAtLeast(0.065f),
+            dashCooldown = (dashCooldown * dashCooldownMult).coerceAtLeast(0.8f),
             energyChargeMult = energyChargeMult,
             ultDamageMult = ultDamageMult,
             powerBonusPct = ((powerMult - 1f) * 100f).toInt(),
             speedBonusPct = ((speedMult - 1f) * 100f).toInt(),
             energyBonusPct = ((energyChargeMult - 1f) * 100f).toInt(),
-            powerBar = (powerStat + progress * 0.75f).coerceIn(0f, 1f),
-            speedBar = (speedStat + progress * 0.50f).coerceIn(0f, 1f),
-            energyBar = (energyStat + progress * 0.50f).coerceIn(0f, 1f)
+            powerBar = (powerStat + progress * 0.50f + pUp * 0.01f).coerceIn(0f, 1f),
+            speedBar = (speedStat + progress * 0.50f + sUp * 0.01f).coerceIn(0f, 1f),
+            energyBar = (energyStat + progress * 0.50f + eUp * 0.01f).coerceIn(0f, 1f)
         )
     }
 
     companion object {
         fun fromId(id: String): HeroType = entries.firstOrNull { it.id == id } ?: SOLARIUS
     }
+}
+
+enum class HeroStatKind {
+    POWER, SPEED, ENERGY
 }
 
 data class HeroScaledStats(
@@ -299,9 +312,49 @@ enum class PowerId(
     INFINITE_TITAN(
         id = "infinite_titan",
         title = "Titán Infinito",
-        description = "Aura máxima de Nivel 50: +45% daño, +1 corazón, -20% recarga de Impulso y +40% Súper.",
+        description = "Aura de Nivel 50: +45% daño, +1 corazón, -20% recarga de Impulso y +40% Súper.",
         requiredLevel = 50,
         badge = "NV. 50",
+        accentColor = SolarGold
+    ),
+    HYPER_CORE(
+        id = "hyper_core",
+        title = "Núcleo Hiperión",
+        description = "+20% daño total y +20% velocidad de carga de energía.",
+        requiredLevel = 70,
+        badge = "NV. 70",
+        accentColor = Color(0xFFFF7A3D)
+    ),
+    STARLIGHT_AEGIS(
+        id = "starlight_aegis",
+        title = "Égida Estelar",
+        description = "Tu escudo se regenera cada 6 segundos y obtienes +1 corazón máximo.",
+        requiredLevel = 90,
+        badge = "NV. 90",
+        accentColor = Color(0xFF00F5D4)
+    ),
+    QUANTUM_DRIVE(
+        id = "quantum_drive",
+        title = "Motor Cuántico",
+        description = "-20% recarga de Impulso y +20% cadencia de fuego.",
+        requiredLevel = 110,
+        badge = "NV. 110",
+        accentColor = VoltCyan
+    ),
+    GALACTIC_STORM(
+        id = "galactic_storm",
+        title = "Tormenta Galáctica",
+        description = "+35% daño en tu Súper y mayor potencia de la onda de choque.",
+        requiredLevel = 130,
+        badge = "NV. 130",
+        accentColor = NovaMagenta
+    ),
+    GOD_MODE_TITAN(
+        id = "god_mode_titan",
+        title = "Titán Supremo",
+        description = "Rango máximo de Nivel 150: +50% daño, +50% daño en Súper y +1 corazón máximo.",
+        requiredLevel = 150,
+        badge = "NV. 150",
         accentColor = SolarGold
     );
 
@@ -727,6 +780,8 @@ data class MissionResult(
     val enemiesDefeated: Int,
     val maxCombo: Int,
     val xpEarned: Int,
+    val tokensEarned: Int = 0,
+    val newTokens: Int = 0,
     val leveledUp: Boolean,
     val newLevel: Int,
     val newPowerPoints: Int
@@ -789,6 +844,14 @@ data class PlayerProgress(
     val level: Int = 1,
     val xp: Int = 0,
     val powerPoints: Int = 0,
+    val tokens: Int = 0,
+    val heroLevels: Map<String, Int> = emptyMap(),
+    val heroXps: Map<String, Int> = emptyMap(),
+    val heroPowerUpgrades: Map<String, Int> = emptyMap(),
+    val heroSpeedUpgrades: Map<String, Int> = emptyMap(),
+    val heroEnergyUpgrades: Map<String, Int> = emptyMap(),
+    val unlockedOutfitIds: Set<String> = emptySet(),
+    val equippedOutfits: Map<String, String> = emptyMap(),
     val unlockedPowerIds: Set<String> = emptySet(),
     val completedMainIds: Set<String> = emptySet(),
     val sideMissionsCompleted: Int = 0,
@@ -819,15 +882,107 @@ data class PlayerProgress(
     val xpForNextLevel: Int get() = xpNeededForLevel(level)
     val xpFraction: Float get() = (xp.toFloat() / xpForNextLevel.coerceAtLeast(1)).coerceIn(0f, 1f)
 
+    fun levelFor(hero: HeroType): Int =
+        (heroLevels[hero.id] ?: if (hero.id == selectedHeroId) level else 1).coerceIn(1, MAX_LEVEL)
+
+    fun xpFor(hero: HeroType): Int =
+        (heroXps[hero.id] ?: if (hero.id == selectedHeroId) xp else 0).coerceAtLeast(0)
+
+    fun powerUpgradeFor(hero: HeroType): Int = (heroPowerUpgrades[hero.id] ?: 0).coerceIn(0, MAX_STAT_UPGRADES)
+    fun speedUpgradeFor(hero: HeroType): Int = (heroSpeedUpgrades[hero.id] ?: 0).coerceIn(0, MAX_STAT_UPGRADES)
+    fun energyUpgradeFor(hero: HeroType): Int = (heroEnergyUpgrades[hero.id] ?: 0).coerceIn(0, MAX_STAT_UPGRADES)
+
     fun hasPower(power: PowerId): Boolean = unlockedPowerIds.contains(power.id)
+    fun completionStats(): GameCompletionStats {
+        val validMainIds = GameCatalog.mainMissions.map { it.id }.toSet()
+        val mainDone = completedMainIds.count { it in validMainIds }
+        val mainTotal = validMainIds.size
+
+        val sideDone = sideMissionsCompleted.coerceIn(0, SIDE_COMPLETION_TARGET)
+        val sideTotal = SIDE_COMPLETION_TARGET
+
+        val heroLevelsDone = HeroType.entries.sumOf { levelFor(it) - 1 }
+        val heroLevelsTotal = HeroType.entries.size * (MAX_LEVEL - 1)
+
+        val validPowerIds = PowerId.entries.map { it.id }.toSet()
+        val powersDone = unlockedPowerIds.count { it in validPowerIds }
+        val powersTotal = PowerId.entries.size
+
+        val upgradesDone = HeroType.entries.sumOf { h ->
+            powerUpgradeFor(h) + speedUpgradeFor(h) + energyUpgradeFor(h)
+        }
+        val upgradesTotal = HeroType.entries.size * 3 * MAX_STAT_UPGRADES
+
+        val paidOutfits = OutfitCatalog.purchasableOutfits
+        val outfitsDone = paidOutfits.count { unlockedOutfitIds.contains(it.id) }
+        val outfitsTotal = paidOutfits.size
+
+        val totalDone = mainDone + sideDone + heroLevelsDone + powersDone + upgradesDone + outfitsDone
+        val totalPossible = (mainTotal + sideTotal + heroLevelsTotal + powersTotal + upgradesTotal + outfitsTotal).coerceAtLeast(1)
+        val complete100 = totalDone >= totalPossible
+        val rawPercent = ((totalDone * 100f) / totalPossible).toInt()
+        val safePercent = if (complete100) 100 else rawPercent.coerceIn(0, 99)
+
+        return GameCompletionStats(
+            mainDone = mainDone,
+            mainTotal = mainTotal,
+            sideDone = sideDone,
+            sideTotal = sideTotal,
+            heroLevelsDone = heroLevelsDone,
+            heroLevelsTotal = heroLevelsTotal,
+            powersDone = powersDone,
+            powersTotal = powersTotal,
+            upgradesDone = upgradesDone,
+            upgradesTotal = upgradesTotal,
+            outfitsDone = outfitsDone,
+            outfitsTotal = outfitsTotal,
+            totalDone = totalDone,
+            totalPossible = totalPossible,
+            percent = safePercent,
+            fraction = (totalDone.toFloat() / totalPossible).coerceIn(0f, 1f),
+            isComplete100 = complete100
+        )
+    }
+
+    fun isGameComplete100(): Boolean = completionStats().isComplete100
+
+    fun hasOutfit(outfit: HeroOutfit): Boolean =
+        outfit.isDefault ||
+            (outfit.requiresFullCompletion && isGameComplete100()) ||
+            unlockedOutfitIds.contains(outfit.id)
+
+    fun equippedOutfitFor(hero: HeroType): HeroOutfit =
+        OutfitCatalog.resolveEquipped(hero, equippedOutfits, isGameComplete100())
 
     companion object {
-        const val MAX_POWER_LEVEL = 50
-        const val MAX_LEVEL = 50
+        const val MAX_POWER_LEVEL = 150
+        const val MAX_LEVEL = 150
+        const val MAX_STAT_UPGRADES = 25
+        const val SIDE_COMPLETION_TARGET = 10
         fun xpNeededForLevel(level: Int): Int {
             val l = level.coerceIn(1, MAX_LEVEL)
-            return minOf(1200, 140 + (l - 1) * 42)
+            return minOf(1800, 140 + (l - 1) * 26)
         }
     }
 }
+
+data class GameCompletionStats(
+    val mainDone: Int,
+    val mainTotal: Int,
+    val sideDone: Int,
+    val sideTotal: Int,
+    val heroLevelsDone: Int,
+    val heroLevelsTotal: Int,
+    val powersDone: Int,
+    val powersTotal: Int,
+    val upgradesDone: Int,
+    val upgradesTotal: Int,
+    val outfitsDone: Int,
+    val outfitsTotal: Int,
+    val totalDone: Int,
+    val totalPossible: Int,
+    val percent: Int,
+    val fraction: Float,
+    val isComplete100: Boolean
+)
 

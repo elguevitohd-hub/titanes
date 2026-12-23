@@ -262,18 +262,28 @@ fun CityPatrolScreen(
                                 contentColor = ComicInk
                             )
                         }
-                        if (progress.powerPoints > 0) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
                             ComicBadge(
-                                text = "+${progress.powerPoints} PTO",
-                                backgroundColor = EmeraldHero,
+                                text = "${progress.tokens} TRY",
+                                backgroundColor = ViceSunsetGold,
                                 contentColor = ComicInk
                             )
-                        } else {
-                            Text(
-                                text = stringResource(R.string.city_xp_progress, progress.xp, progress.xpForNextLevel),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = TextSecondary
-                            )
+                            if (progress.powerPoints > 0) {
+                                ComicBadge(
+                                    text = "+${progress.powerPoints} PTO",
+                                    backgroundColor = EmeraldHero,
+                                    contentColor = ComicInk
+                                )
+                            } else {
+                                Text(
+                                    text = stringResource(R.string.city_xp_progress, progress.xp, progress.xpForNextLevel),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = TextSecondary
+                                )
+                            }
                         }
                     }
                     Box(

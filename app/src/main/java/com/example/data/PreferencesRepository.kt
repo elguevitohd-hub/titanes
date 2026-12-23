@@ -25,6 +25,14 @@ class PreferencesRepository(private val context: Context) {
         val LEVEL = intPreferencesKey("level")
         val XP = intPreferencesKey("xp")
         val POWER_POINTS = intPreferencesKey("power_points")
+        val TOKENS = intPreferencesKey("tokens")
+        val HERO_LEVELS = stringPreferencesKey("hero_levels")
+        val HERO_XPS = stringPreferencesKey("hero_xps")
+        val HERO_POWER_UPGRADES = stringPreferencesKey("hero_power_upgrades")
+        val HERO_SPEED_UPGRADES = stringPreferencesKey("hero_speed_upgrades")
+        val HERO_ENERGY_UPGRADES = stringPreferencesKey("hero_energy_upgrades")
+        val UNLOCKED_OUTFITS = stringSetPreferencesKey("unlocked_outfits")
+        val EQUIPPED_OUTFITS = stringPreferencesKey("equipped_outfits")
         val UNLOCKED_POWERS = stringSetPreferencesKey("unlocked_powers")
         val COMPLETED_MAIN = stringSetPreferencesKey("completed_main")
         val SIDE_COMPLETED = intPreferencesKey("side_completed")
@@ -59,11 +67,31 @@ class PreferencesRepository(private val context: Context) {
         val defaultQuality = if (isLowEndDevice) GraphicsQuality.LOW.id else GraphicsQuality.HIGH.id
         val defaultFps = if (isLowEndDevice) 30 else 60
         val defaultEffects = !isLowEndDevice
+        val selectedHeroId = prefs[Keys.SELECTED_HERO] ?: "solarius"
+        val legacyLevel = (prefs[Keys.LEVEL] ?: 1).coerceIn(1, PlayerProgress.MAX_LEVEL)
+        val legacyXp = (prefs[Keys.XP] ?: 0).coerceAtLeast(0)
+        val parsedLevels = decodeIntMap(prefs[Keys.HERO_LEVELS]).ifEmpty {
+            mapOf(selectedHeroId to legacyLevel)
+        }
+        val parsedXps = decodeIntMap(prefs[Keys.HERO_XPS]).ifEmpty {
+            mapOf(selectedHeroId to legacyXp)
+        }
+        val activeLevel = (parsedLevels[selectedHeroId] ?: legacyLevel).coerceIn(1, PlayerProgress.MAX_LEVEL)
+        val activeXp = (parsedXps[selectedHeroId] ?: 0).coerceAtLeast(0)
+
         PlayerProgress(
-            selectedHeroId = prefs[Keys.SELECTED_HERO] ?: "solarius",
-            level = (prefs[Keys.LEVEL] ?: 1).coerceIn(1, PlayerProgress.MAX_LEVEL),
-            xp = (prefs[Keys.XP] ?: 0).coerceAtLeast(0),
+            selectedHeroId = selectedHeroId,
+            level = activeLevel,
+            xp = activeXp,
             powerPoints = (prefs[Keys.POWER_POINTS] ?: 0).coerceAtLeast(0),
+            tokens = (prefs[Keys.TOKENS] ?: 0).coerceAtLeast(0),
+            heroLevels = parsedLevels,
+            heroXps = parsedXps,
+            heroPowerUpgrades = decodeIntMap(prefs[Keys.HERO_POWER_UPGRADES]),
+            heroSpeedUpgrades = decodeIntMap(prefs[Keys.HERO_SPEED_UPGRADES]),
+            heroEnergyUpgrades = decodeIntMap(prefs[Keys.HERO_ENERGY_UPGRADES]),
+            unlockedOutfitIds = prefs[Keys.UNLOCKED_OUTFITS] ?: emptySet(),
+            equippedOutfits = decodeStringMap(prefs[Keys.EQUIPPED_OUTFITS]),
             unlockedPowerIds = prefs[Keys.UNLOCKED_POWERS] ?: emptySet(),
             completedMainIds = prefs[Keys.COMPLETED_MAIN] ?: emptySet(),
             sideMissionsCompleted = prefs[Keys.SIDE_COMPLETED] ?: 0,
@@ -93,6 +121,14 @@ class PreferencesRepository(private val context: Context) {
             prefs[Keys.LEVEL] = progress.level
             prefs[Keys.XP] = progress.xp
             prefs[Keys.POWER_POINTS] = progress.powerPoints
+            prefs[Keys.TOKENS] = progress.tokens
+            prefs[Keys.HERO_LEVELS] = encodeIntMap(progress.heroLevels)
+            prefs[Keys.HERO_XPS] = encodeIntMap(progress.heroXps)
+            prefs[Keys.HERO_POWER_UPGRADES] = encodeIntMap(progress.heroPowerUpgrades)
+            prefs[Keys.HERO_SPEED_UPGRADES] = encodeIntMap(progress.heroSpeedUpgrades)
+            prefs[Keys.HERO_ENERGY_UPGRADES] = encodeIntMap(progress.heroEnergyUpgrades)
+            prefs[Keys.UNLOCKED_OUTFITS] = progress.unlockedOutfitIds
+            prefs[Keys.EQUIPPED_OUTFITS] = encodeStringMap(progress.equippedOutfits)
             prefs[Keys.UNLOCKED_POWERS] = progress.unlockedPowerIds
             prefs[Keys.COMPLETED_MAIN] = progress.completedMainIds
             prefs[Keys.SIDE_COMPLETED] = progress.sideMissionsCompleted
@@ -114,5 +150,35 @@ class PreferencesRepository(private val context: Context) {
             prefs[Keys.LARGE_TEXT] = progress.largeText
             prefs[Keys.LARGE_CONTROLS] = progress.largeControls
         }
+    }
+
+    private fun encodeIntMap(map: Map<String, Int>): String =
+        map.entries.joinToString(",") { "${it.key}:${it.value}" }
+
+    private fun decodeIntMap(raw: String?): Map<String, Int> {
+        if (raw.isNullOrBlank()) return emptyMap()
+        return raw.split(",").mapNotNull { entry ->
+            val parts = entry.split(":")
+            if (parts.size == 2) {
+                val key = parts[0].trim()
+                val value = parts[1].trim().toIntOrNull()
+                if (key.isNotEmpty() && value != null) key to value else null
+            } else null
+        }.toMap()
+    }
+
+    private fun encodeStringMap(map: Map<String, String>): String =
+        map.entries.joinToString(",") { "${it.key}:${it.value}" }
+
+    private fun decodeStringMap(raw: String?): Map<String, String> {
+        if (raw.isNullOrBlank()) return emptyMap()
+        return raw.split(",").mapNotNull { entry ->
+            val parts = entry.split(":")
+            if (parts.size == 2) {
+                val key = parts[0].trim()
+                val value = parts[1].trim()
+                if (key.isNotEmpty() && value.isNotEmpty()) key to value else null
+            } else null
+        }.toMap()
     }
 }

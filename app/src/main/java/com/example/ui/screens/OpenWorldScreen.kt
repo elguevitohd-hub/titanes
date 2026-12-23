@@ -119,11 +119,20 @@ fun OpenWorldScreen(
             .take(4)
     }
 
-    val engine = remember(hero.id, worldMissions, progress.level) {
+    val heroPowerUp = progress.powerUpgradeFor(hero)
+    val heroSpeedUp = progress.speedUpgradeFor(hero)
+    val heroEnergyUp = progress.energyUpgradeFor(hero)
+    val equippedOutfit = remember(hero.id, progress.equippedOutfits) {
+        progress.equippedOutfitFor(hero)
+    }
+    val engine = remember(hero.id, worldMissions, progress.level, heroPowerUp, heroSpeedUp, heroEnergyUp) {
         OpenWorldEngine(
             hero = hero,
             missions = worldMissions,
             heroLevel = progress.level,
+            heroPowerUpgrades = heroPowerUp,
+            heroSpeedUpgrades = heroSpeedUp,
+            heroEnergyUpgrades = heroEnergyUp,
             initialOrbsCollected = collectedOrbIds,
             initialPlayerPos = lastPlayerPos,
             onOrbCollected = { id, xp ->
@@ -243,7 +252,8 @@ fun OpenWorldScreen(
                     animTime = animTime,
                     quality = progress.graphicsQuality,
                     particlesEnabled = progress.particlesEnabled,
-                    bloomEnabled = progress.bloomEnabled
+                    bloomEnabled = progress.bloomEnabled,
+                    equippedOutfit = equippedOutfit
                 )
             }
 
@@ -525,7 +535,7 @@ fun OpenWorldScreen(
 
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Bottom) {
                     val boostReady = snapshot.player.boostCooldown <= 0f
-                    val boostMaxCd = (hero.scaledStats(progress.level).dashCooldown * 0.65f).coerceAtLeast(0.5f)
+                    val boostMaxCd = (hero.scaledStats(progress.level, heroPowerUp, heroSpeedUp, heroEnergyUp).dashCooldown * 0.65f).coerceAtLeast(0.5f)
                     val boostProg = 1f - (snapshot.player.boostCooldown / boostMaxCd).coerceIn(0f, 1f)
                     WorldActionButton(
                         label = stringResource(R.string.open_world_boost),

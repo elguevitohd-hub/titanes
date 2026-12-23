@@ -61,7 +61,8 @@ fun DrawScope.renderOpenWorld(
     animTime: Float,
     quality: GraphicsQuality = GraphicsQuality.HIGH,
     particlesEnabled: Boolean = true,
-    bloomEnabled: Boolean = true
+    bloomEnabled: Boolean = true,
+    equippedOutfit: com.example.game.model.HeroOutfit? = null
 ) {
     val vw = size.width
     val vh = size.height
@@ -191,7 +192,7 @@ fun DrawScope.renderOpenWorld(
     val pl = state.player
     val playerDepth = sharedCam.depthOf(pl.x, pl.y, pl.z)
     items.add(RenderItem(playerDepth) {
-        draw3DHero(state, animTime, addBlend)
+        draw3DHero(state, animTime, addBlend, equippedOutfit)
     })
 
     // 3D projectiles
@@ -753,8 +754,16 @@ private fun DrawScope.draw3DDrone(d: WorldDrone, animTime: Float, addBlend: Blen
     }
 }
 
-private fun DrawScope.draw3DHero(state: OpenWorldSnapshot, animTime: Float, addBlend: BlendMode) {
+private fun DrawScope.draw3DHero(
+    state: OpenWorldSnapshot,
+    animTime: Float,
+    addBlend: BlendMode,
+    equippedOutfit: com.example.game.model.HeroOutfit? = null
+) {
     val pl = state.player
+    val suitPrimary = equippedOutfit?.primaryColor ?: state.hero.primaryColor
+    val suitAccent = equippedOutfit?.accentColor ?: state.hero.accentColor
+    val suitHelmet = equippedOutfit?.helmetColor ?: Color.White
     // Ground contact shadow directly beneath hero
     if (sharedCam.project(pl.x, pl.y, 1.5f, p0)) {
         val sc = sharedCam.screenScaleAt(p0.depth)
@@ -775,7 +784,7 @@ private fun DrawScope.draw3DHero(state: OpenWorldSnapshot, animTime: Float, addB
     // Subtle energy halo behind the hero
     drawCircle(
         brush = Brush.radialGradient(
-            listOf(state.hero.primaryColor.copy(alpha = 0.46f), Color.Transparent),
+            listOf(suitPrimary.copy(alpha = 0.46f), Color.Transparent),
             Offset(p1.x, p1.y),
             48f * sc
         ),
@@ -792,7 +801,7 @@ private fun DrawScope.draw3DHero(state: OpenWorldSnapshot, animTime: Float, addB
         scratchPath.lineTo(p1.x, p1.y + 12f * sc + flame)
         scratchPath.lineTo(p1.x + 9f * sc, p1.y + 12f * sc)
         scratchPath.close()
-        drawPath(scratchPath, state.hero.primaryColor, blendMode = addBlend)
+        drawPath(scratchPath, suitPrimary, blendMode = addBlend)
 
         // Flowing dynamic cape
         val sway = sin(animTime * 14f) * 7f * sc
@@ -802,7 +811,7 @@ private fun DrawScope.draw3DHero(state: OpenWorldSnapshot, animTime: Float, addB
         scratchPath.lineTo(p1.x + 22f * sc + sway, p1.y + 30f * sc)
         scratchPath.lineTo(p1.x - 22f * sc + sway, p1.y + 30f * sc)
         scratchPath.close()
-        drawPath(scratchPath, state.hero.accentColor)
+        drawPath(scratchPath, suitAccent)
         drawPath(scratchPath, ComicInk, style = Stroke(width = 2.6f * sc))
 
         // Heroic armored torso/shoulders
@@ -813,12 +822,23 @@ private fun DrawScope.draw3DHero(state: OpenWorldSnapshot, animTime: Float, addB
         scratchPath.lineTo(p1.x - 11f * sc, p1.y + 16f * sc)
         scratchPath.lineTo(p1.x - 19f * sc, p1.y + 2f * sc)
         scratchPath.close()
-        drawPath(scratchPath, state.hero.primaryColor)
+        drawPath(scratchPath, suitPrimary)
         drawPath(scratchPath, ComicInk, style = Stroke(width = 3f * sc))
 
         // Head & heroic visor highlight
-        drawCircle(Color.White, 8.5f * sc, Offset(p1.x, p1.y - 12f * sc))
+        drawCircle(suitHelmet, 8.5f * sc, Offset(p1.x, p1.y - 12f * sc))
         drawCircle(ComicInk, 8.5f * sc, Offset(p1.x, p1.y - 12f * sc), style = Stroke(width = 2.2f * sc))
+        if (equippedOutfit?.requiresFullCompletion == true) {
+            scratchPath.reset()
+            scratchPath.moveTo(p1.x - 8f * sc, p1.y - 20f * sc)
+            scratchPath.lineTo(p1.x - 5.5f * sc, p1.y - 29f * sc)
+            scratchPath.lineTo(p1.x, p1.y - 23.5f * sc)
+            scratchPath.lineTo(p1.x + 5.5f * sc, p1.y - 29f * sc)
+            scratchPath.lineTo(p1.x + 8f * sc, p1.y - 20f * sc)
+            scratchPath.close()
+            drawPath(scratchPath, Color(0xFFFFD600))
+            drawPath(scratchPath, ComicInk, style = Stroke(width = 1.6f * sc))
+        }
     }
 }
 

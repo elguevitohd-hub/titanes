@@ -143,12 +143,22 @@ fun GameScreen(
         progress.unlockedPowerIds.mapNotNull { PowerId.fromId(it) }.toSet()
     }
 
-    val engine = remember(mission.id, runAttempt, hero.id, unlockedPowers, progress.level) {
+    val heroPowerUp = progress.powerUpgradeFor(hero)
+    val heroSpeedUp = progress.speedUpgradeFor(hero)
+    val heroEnergyUp = progress.energyUpgradeFor(hero)
+    val equippedOutfit = remember(hero.id, progress.equippedOutfits) {
+        progress.equippedOutfitFor(hero)
+    }
+
+    val engine = remember(mission.id, runAttempt, hero.id, unlockedPowers, progress.level, heroPowerUp, heroSpeedUp, heroEnergyUp) {
         GameEngine(
             mission = mission,
             hero = hero,
             unlockedPowers = unlockedPowers,
             heroLevel = progress.level,
+            heroPowerUpgrades = heroPowerUp,
+            heroSpeedUpgrades = heroSpeedUp,
+            heroEnergyUpgrades = heroEnergyUp,
             onShoot = { sfx.playShoot(hero.id) },
             onHit = { sfx.playHit() },
             onExplosion = { sfx.playExplosion() },
@@ -312,7 +322,8 @@ fun GameScreen(
                     particlesEnabled = progress.particlesEnabled,
                     bloomEnabled = progress.bloomEnabled,
                     reduceMotion = progress.reduceMotion,
-                    highContrast = progress.highContrast
+                    highContrast = progress.highContrast,
+                    equippedOutfit = equippedOutfit
                 )
             }
 
@@ -521,7 +532,7 @@ fun GameScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.Bottom
         ) {
-            val dashCdFrac = (snapshot.player.dashCooldownRemaining / hero.dashCooldown).coerceIn(0f, 1f)
+            val dashCdFrac = (snapshot.player.dashCooldownRemaining / engine.dashMaxCooldown.coerceAtLeast(0.4f)).coerceIn(0f, 1f)
             val dashReady = snapshot.player.dashCooldownRemaining <= 0f && snapshot.player.empLockedTimer <= 0f
             ActionRadialButton(
                 label = stringResource(R.string.hud_dash),
@@ -542,7 +553,7 @@ fun GameScreen(
                 progress = energyFrac,
                 ready = superReady,
                 locked = false,
-                color = hero.primaryColor,
+                color = equippedOutfit.primaryColor,
                 icon = Icons.Filled.Bolt,
                 onClick = { engine.triggerSuper() },
                 testTag = "hud_super_button",
@@ -832,11 +843,23 @@ private fun ResultOverlay(
                     }
                 }
 
-                ComicBadge(
-                    text = stringResource(R.string.result_xp_earned, result.xpEarned),
-                    backgroundColor = NovaViolet,
-                    contentColor = TextPrimary
-                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    ComicBadge(
+                        text = stringResource(R.string.result_xp_earned, result.xpEarned),
+                        backgroundColor = NovaViolet,
+                        contentColor = TextPrimary
+                    )
+                    if (result.tokensEarned > 0) {
+                        ComicBadge(
+                            text = stringResource(R.string.result_tokens_earned, result.tokensEarned),
+                            backgroundColor = SolarGold,
+                            contentColor = ComicInk
+                        )
+                    }
+                }
 
                 if (result.leveledUp) {
                     Surface(
@@ -898,7 +921,7 @@ private fun ResultOverlay(
                         modifier = Modifier.weight(1f),
                         testTag = "result_replay_button"
                     )
-                    if (result.newPowerPoints > 0 || result.leveledUp) {
+                    if (result.newPowerPoints > 0 || result.leveledUp || result.tokensEarned > 0) {
                         ComicButton(
                             text = stringResource(R.string.result_powers),
                             onClick = onGoPowers,

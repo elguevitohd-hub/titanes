@@ -617,7 +617,7 @@ private fun ViceColdOpenScene(
                 border = BorderStroke(1.dp, ViceSunsetGold.copy(alpha = 0.7f))
             ) {
                 Text(
-                    text = "50 NIVELES • EDICIÓN TITANES",
+                    text = "150 NIVELES • EDICIÓN TITANES",
                     style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 2.6.sp),
                     color = TextPrimary,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 5.dp)
@@ -866,8 +866,8 @@ private fun ViceHeroPosterScene(
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 IntroStatPill("POD", "25 → 100", beat.gradeTop)
-                IntroStatPill("VEL", "50 → 100", ViceAqua)
-                IntroStatPill("ENE", "50 → 100", ViceHotPink)
+                IntroStatPill("VEL", "25 → 100", ViceAqua)
+                IntroStatPill("ENE", "25 → 100", ViceHotPink)
             }
         }
     }
@@ -1076,7 +1076,7 @@ private fun ViceFinaleKeyArtScene(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
-                text = "METRÓPOLIS • LV. 50",
+                text = "METRÓPOLIS • LV. 150",
                 style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 4.sp),
                 color = ViceAqua
             )

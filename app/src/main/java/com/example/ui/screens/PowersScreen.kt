@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -26,9 +27,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Checkroom
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.MonetizationOn
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Star
@@ -48,13 +51,17 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.game.model.HeroOutfit
+import com.example.game.model.HeroStatKind
 import com.example.game.model.HeroType
+import com.example.game.model.OutfitCatalog
 import com.example.game.model.PlayerProgress
 import com.example.game.model.PowerId
 import com.example.ui.components.ComicBadge
 import com.example.ui.components.ComicButton
 import com.example.ui.components.ComicPanel
 import com.example.ui.components.ComicStatBar
+import com.example.ui.components.OutfitSuitPreview
 import com.example.ui.components.ViceGradientTitle
 import com.example.ui.theme.ComicInk
 import com.example.ui.theme.EmeraldHero
@@ -78,9 +85,13 @@ fun PowersScreen(
     progress: PlayerProgress,
     onSelectHero: (HeroType) -> Unit,
     onUnlockPower: (PowerId) -> Unit,
+    onUpgradeStat: (HeroStatKind) -> Unit,
+    onBuyOrEquipOutfit: (HeroType, HeroOutfit) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val selectedHero = progress.selectedHero
+    val equippedOutfit = progress.equippedOutfitFor(selectedHero)
+    val heroOutfits = OutfitCatalog.outfitsFor(selectedHero)
 
     LazyColumn(
         modifier = modifier
@@ -99,7 +110,7 @@ fun PowersScreen(
                     shadowOffset = 3.dp
                 )
                 Text(
-                    text = "Elige a tu titán y gasta tus puntos de poder",
+                    text = "Cada titán tiene su nivel • Gasta puntos en mejoras o poderes",
                     style = MaterialTheme.typography.bodyMedium,
                     color = ViceAqua
                 )
@@ -142,11 +153,70 @@ fun PowersScreen(
                         } else {
                             stringResource(R.string.powers_points_plural, progress.powerPoints)
                         }
-                        ComicBadge(
-                            text = ptText,
-                            backgroundColor = if (progress.powerPoints > 0) EmeraldHero else SurfaceCardBorder,
-                            contentColor = if (progress.powerPoints > 0) ComicInk else TextSecondary
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            ComicBadge(
+                                text = ptText,
+                                backgroundColor = if (progress.powerPoints > 0) EmeraldHero else SurfaceCardBorder,
+                                contentColor = if (progress.powerPoints > 0) ComicInk else TextSecondary
+                            )
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Surface(
+                            color = ViceSunsetGold.copy(alpha = 0.16f),
+                            shape = RoundedCornerShape(999.dp),
+                            border = BorderStroke(1.2.dp, ViceSunsetGold)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.MonetizationOn,
+                                    contentDescription = null,
+                                    tint = ViceSunsetGold,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                                Text(
+                                    text = stringResource(R.string.tokens_balance, progress.tokens),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = ViceSunsetGold
+                                )
+                            }
+                        }
+                        Surface(
+                            color = equippedOutfit.primaryColor.copy(alpha = 0.16f),
+                            shape = RoundedCornerShape(999.dp),
+                            border = BorderStroke(1.dp, equippedOutfit.primaryColor.copy(alpha = 0.7f))
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Checkroom,
+                                    contentDescription = null,
+                                    tint = equippedOutfit.primaryColor,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Text(
+                                    text = equippedOutfit.name,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = TextPrimary,
+                                    maxLines = 1
+                                )
+                            }
+                        }
                     }
 
                     Box(
@@ -201,6 +271,8 @@ fun PowersScreen(
                     val isSelected = hero == selectedHero
                     HeroSelectorCard(
                         hero = hero,
+                        heroLevel = progress.levelFor(hero),
+                        outfitColor = progress.equippedOutfitFor(hero).primaryColor,
                         isSelected = isSelected,
                         onClick = { onSelectHero(hero) }
                     )
@@ -210,7 +282,10 @@ fun PowersScreen(
 
         // Selected Hero Active Abilities Card
         item {
-            val scaled = selectedHero.scaledStats(progress.level)
+            val powerUp = progress.powerUpgradeFor(selectedHero)
+            val speedUp = progress.speedUpgradeFor(selectedHero)
+            val energyUp = progress.energyUpgradeFor(selectedHero)
+            val scaled = selectedHero.scaledStats(progress.level, powerUp, speedUp, energyUp)
             ComicPanel(
                 modifier = Modifier.fillMaxWidth(),
                 backgroundColor = SurfaceCard,
@@ -248,32 +323,41 @@ fun PowersScreen(
                     }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            ComicStatBar(stringResource(R.string.stat_power), scaled.powerBar, selectedHero.primaryColor)
-                            Text(
-                                text = if (scaled.powerBonusPct > 0) "+${scaled.powerBonusPct}%" else stringResource(R.string.powers_stat_base),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (scaled.powerBonusPct > 0) EmeraldHero else TextMuted
-                            )
-                        }
-                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            ComicStatBar(stringResource(R.string.stat_speed), scaled.speedBar, selectedHero.accentColor)
-                            Text(
-                                text = if (scaled.speedBonusPct > 0) "+${scaled.speedBonusPct}%" else stringResource(R.string.powers_stat_base),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (scaled.speedBonusPct > 0) EmeraldHero else TextMuted
-                            )
-                        }
-                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            ComicStatBar(stringResource(R.string.stat_energy), scaled.energyBar, NovaViolet)
-                            Text(
-                                text = if (scaled.energyBonusPct > 0) "+${scaled.energyBonusPct}%" else stringResource(R.string.powers_stat_base),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (scaled.energyBonusPct > 0) EmeraldHero else TextMuted
-                            )
-                        }
+                        HeroStatUpgradeColumn(
+                            label = stringResource(R.string.stat_power),
+                            barProgress = scaled.powerBar,
+                            color = selectedHero.primaryColor,
+                            bonusPct = scaled.powerBonusPct,
+                            upgradeCount = powerUp,
+                            canUpgrade = progress.powerPoints > 0 && powerUp < PlayerProgress.MAX_STAT_UPGRADES,
+                            testTag = "upgrade_stat_power",
+                            onUpgrade = { onUpgradeStat(HeroStatKind.POWER) },
+                            modifier = Modifier.weight(1f)
+                        )
+                        HeroStatUpgradeColumn(
+                            label = stringResource(R.string.stat_speed),
+                            barProgress = scaled.speedBar,
+                            color = selectedHero.accentColor,
+                            bonusPct = scaled.speedBonusPct,
+                            upgradeCount = speedUp,
+                            canUpgrade = progress.powerPoints > 0 && speedUp < PlayerProgress.MAX_STAT_UPGRADES,
+                            testTag = "upgrade_stat_speed",
+                            onUpgrade = { onUpgradeStat(HeroStatKind.SPEED) },
+                            modifier = Modifier.weight(1f)
+                        )
+                        HeroStatUpgradeColumn(
+                            label = stringResource(R.string.stat_energy),
+                            barProgress = scaled.energyBar,
+                            color = NovaViolet,
+                            bonusPct = scaled.energyBonusPct,
+                            upgradeCount = energyUp,
+                            canUpgrade = progress.powerPoints > 0 && energyUp < PlayerProgress.MAX_STAT_UPGRADES,
+                            testTag = "upgrade_stat_energy",
+                            onUpgrade = { onUpgradeStat(HeroStatKind.ENERGY) },
+                            modifier = Modifier.weight(1f)
+                        )
                     }
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
@@ -328,6 +412,47 @@ fun PowersScreen(
         }
 
         item {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(R.string.powers_section_outfits),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = ViceSunsetGold
+                    )
+                    Text(
+                        text = stringResource(R.string.tokens_balance, progress.tokens),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = ViceAqua
+                    )
+                }
+                Text(
+                    text = stringResource(R.string.powers_outfits_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextSecondary
+                )
+                Spacer(Modifier.height(2.dp))
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    items(heroOutfits, key = { it.id }) { outfit ->
+                        val owned = progress.hasOutfit(outfit)
+                        val equipped = equippedOutfit.id == outfit.id
+                        val canAfford = !outfit.requiresFullCompletion && progress.tokens >= outfit.priceTokens
+                        OutfitShopCard(
+                            outfit = outfit,
+                            owned = owned,
+                            equipped = equipped,
+                            canAfford = canAfford,
+                            onClick = { onBuyOrEquipOutfit(selectedHero, outfit) }
+                        )
+                    }
+                }
+            }
+        }
+
+        item {
             Text(
                 text = stringResource(R.string.powers_section_tree),
                 style = MaterialTheme.typography.labelMedium,
@@ -353,8 +478,203 @@ fun PowersScreen(
 }
 
 @Composable
+private fun HeroStatUpgradeColumn(
+    label: String,
+    barProgress: Float,
+    color: Color,
+    bonusPct: Int,
+    upgradeCount: Int,
+    canUpgrade: Boolean,
+    testTag: String,
+    onUpgrade: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        ComicStatBar(label, barProgress, color)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = if (bonusPct > 0) "+$bonusPct%" else stringResource(R.string.powers_stat_base),
+                style = MaterialTheme.typography.labelSmall,
+                color = if (bonusPct > 0) EmeraldHero else TextMuted
+            )
+            Text(
+                text = "$upgradeCount/${PlayerProgress.MAX_STAT_UPGRADES}",
+                style = MaterialTheme.typography.labelSmall,
+                color = if (upgradeCount > 0) ViceSunsetGold else TextMuted
+            )
+        }
+        val isMaxed = upgradeCount >= PlayerProgress.MAX_STAT_UPGRADES
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .clickable(enabled = canUpgrade, onClick = onUpgrade)
+                .testTag(testTag),
+            shape = RoundedCornerShape(10.dp),
+            color = when {
+                isMaxed -> EmeraldHero.copy(alpha = 0.22f)
+                canUpgrade -> color.copy(alpha = 0.22f)
+                else -> ComicInk.copy(alpha = 0.45f)
+            },
+            border = BorderStroke(
+                width = 1.2.dp,
+                color = when {
+                    isMaxed -> EmeraldHero
+                    canUpgrade -> color
+                    else -> SurfaceCardBorder
+                }
+            )
+        ) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp)) {
+                Text(
+                    text = if (isMaxed) {
+                        stringResource(R.string.powers_upgrade_max)
+                    } else {
+                        stringResource(R.string.powers_upgrade_plus)
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = when {
+                        isMaxed -> EmeraldHero
+                        canUpgrade -> TextPrimary
+                        else -> TextMuted
+                    },
+                    maxLines = 1
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun OutfitShopCard(
+    outfit: HeroOutfit,
+    owned: Boolean,
+    equipped: Boolean,
+    canAfford: Boolean,
+    onClick: () -> Unit
+) {
+    val borderCol = when {
+        equipped -> EmeraldHero
+        owned -> outfit.primaryColor
+        canAfford -> ViceSunsetGold
+        else -> SurfaceCardBorder
+    }
+    ComicPanel(
+        modifier = Modifier
+            .width(138.dp)
+            .testTag("outfit_card_${outfit.id}"),
+        backgroundColor = if (equipped) SurfaceCard else SurfaceCard.copy(alpha = 0.82f),
+        borderColor = borderCol,
+        borderWidth = if (equipped) 2.5.dp else 1.5.dp,
+        shadowOffset = if (equipped) 4.dp else 2.dp
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                ComicBadge(
+                    text = outfit.rarityLabel,
+                    backgroundColor = outfit.accentColor,
+                    contentColor = Color.White
+                )
+                if (equipped) {
+                    Icon(
+                        imageVector = Icons.Filled.CheckCircle,
+                        contentDescription = stringResource(R.string.outfit_equipped),
+                        tint = EmeraldHero,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(74.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(ComicInk.copy(alpha = 0.65f))
+                    .border(1.dp, outfit.primaryColor.copy(alpha = 0.45f), RoundedCornerShape(10.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                OutfitSuitPreview(
+                    outfit = outfit,
+                    modifier = Modifier.size(66.dp)
+                )
+            }
+            Text(
+                text = outfit.name,
+                style = MaterialTheme.typography.labelLarge,
+                color = if (equipped) EmeraldHero else TextPrimary,
+                maxLines = 1
+            )
+                val locked100 = outfit.requiresFullCompletion && !owned
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable(enabled = !equipped && (owned || canAfford), onClick = onClick)
+                        .testTag("outfit_action_${outfit.id}"),
+                    shape = RoundedCornerShape(10.dp),
+                    color = when {
+                        equipped -> EmeraldHero.copy(alpha = 0.24f)
+                        owned -> outfit.primaryColor.copy(alpha = 0.26f)
+                        locked100 -> NovaViolet.copy(alpha = 0.22f)
+                        canAfford -> ViceSunsetGold
+                        else -> ComicInk.copy(alpha = 0.55f)
+                    },
+                    border = BorderStroke(
+                        width = 1.2.dp,
+                        color = when {
+                            equipped -> EmeraldHero
+                            owned -> outfit.primaryColor
+                            locked100 -> ViceHotPink
+                            canAfford -> ViceSunsetGold
+                            else -> SurfaceCardBorder
+                        }
+                    )
+                ) {
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 6.dp, vertical = 8.dp)) {
+                        Text(
+                            text = when {
+                                equipped -> stringResource(R.string.outfit_equipped)
+                                owned -> stringResource(R.string.outfit_equip)
+                                locked100 -> stringResource(R.string.outfit_locked_100)
+                                else -> stringResource(R.string.outfit_buy, outfit.priceTokens)
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = when {
+                                equipped -> EmeraldHero
+                                owned -> TextPrimary
+                                locked100 -> ViceSunsetGold
+                                canAfford -> ComicInk
+                                else -> TextMuted
+                            },
+                            maxLines = 1
+                        )
+                    }
+                }
+        }
+    }
+}
+
+@Composable
 private fun HeroSelectorCard(
     hero: HeroType,
+    heroLevel: Int,
+    outfitColor: Color,
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
@@ -364,7 +684,7 @@ private fun HeroSelectorCard(
             .clickable(onClick = onClick)
             .testTag("hero_card_${hero.id}"),
         backgroundColor = if (isSelected) SurfaceCard else SurfaceCard.copy(alpha = 0.72f),
-        borderColor = if (isSelected) hero.primaryColor else SurfaceCardBorder,
+        borderColor = if (isSelected) outfitColor else SurfaceCardBorder,
         borderWidth = if (isSelected) 2.5.dp else 1.5.dp,
         shadowOffset = if (isSelected) 4.dp else 2.dp
     ) {
@@ -373,7 +693,7 @@ private fun HeroSelectorCard(
                 .fillMaxWidth()
                 .padding(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             Image(
                 painter = painterResource(hero.portraitRes),
@@ -382,13 +702,18 @@ private fun HeroSelectorCard(
                 modifier = Modifier
                     .size(84.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .border(2.dp, if (isSelected) hero.primaryColor else ComicInk, RoundedCornerShape(12.dp))
+                    .border(2.5.dp, if (isSelected) outfitColor else ComicInk, RoundedCornerShape(12.dp))
             )
             Text(
                 text = hero.displayName,
                 style = MaterialTheme.typography.labelLarge,
-                color = if (isSelected) hero.primaryColor else TextPrimary,
+                color = if (isSelected) outfitColor else TextPrimary,
                 maxLines = 1
+            )
+            ComicBadge(
+                text = "NV. $heroLevel",
+                backgroundColor = if (isSelected) outfitColor else SurfaceCardBorder,
+                contentColor = if (isSelected) ComicInk else TextSecondary
             )
         }
     }
@@ -443,6 +768,11 @@ private fun PowerTreeCard(
         PowerId.COSMIC_AEGIS -> Icons.Filled.Shield
         PowerId.SUPERNOVA_MASTER -> Icons.Filled.LocalFireDepartment
         PowerId.INFINITE_TITAN -> Icons.Filled.Star
+        PowerId.HYPER_CORE -> Icons.Filled.LocalFireDepartment
+        PowerId.STARLIGHT_AEGIS -> Icons.Filled.Shield
+        PowerId.QUANTUM_DRIVE -> Icons.Filled.Speed
+        PowerId.GALACTIC_STORM -> Icons.Filled.Bolt
+        PowerId.GOD_MODE_TITAN -> Icons.Filled.Star
     }
 
     val borderColor = when {

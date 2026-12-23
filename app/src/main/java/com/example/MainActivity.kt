@@ -400,7 +400,9 @@ private fun HubContent(
         HubTab.POWERS -> PowersScreen(
             progress = state.progress,
             onSelectHero = viewModel::selectHero,
-            onUnlockPower = viewModel::unlockPower
+            onUnlockPower = viewModel::unlockPower,
+            onUpgradeStat = viewModel::upgradeHeroStat,
+            onBuyOrEquipOutfit = viewModel::buyOrEquipOutfit
         )
         HubTab.VILLAINS -> VillainsScreen(
             progress = state.progress,

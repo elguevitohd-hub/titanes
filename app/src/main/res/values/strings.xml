@@ -179,10 +179,12 @@
     <string name="villains_subtitle">Personajes, poderes y voces únicas de cada enemigo</string>
     <string name="villains_voice_preview">PROBAR VOZ</string>
 
-    <string name="result_stats_up" formatted="false">Mejoraron: Poder (+4%), Velocidad (+1.2%) y Energía (+2.5%)</string>
+    <string name="result_stats_up" formatted="false">Mejoraron: Poder (+2.8%), Velocidad (+0.6%) y Energía (+1.4%)</string>
     <string name="powers_stat_base">BASE</string>
-    <string name="powers_next_level_growth">Al subir a Nv. %1$d: +4%% poder, +1.2%% velocidad, +2.5%% energía</string>
-    <string name="powers_max_level_reached">¡Poder, Velocidad y Energía al máximo (Nv. 50)!</string>
+    <string name="powers_next_level_growth">Al subir a Nv. %1$d: +2.8%% poder, +0.6%% velocidad, +1.4%% energía</string>
+    <string name="powers_max_level_reached">¡Poder, Velocidad y Energía al máximo (Nv. 150)!</string>
+    <string name="powers_upgrade_plus">+1 PTO</string>
+    <string name="powers_upgrade_max">MÁX</string>
     <string name="powers_live_damage">Daño: %1$d</string>
     <string name="powers_live_dash">Impulso: %1$.1fs</string>
     <string name="powers_live_energy">Energía: +%1$d%%</string>
@@ -191,4 +193,18 @@
     <string name="rank_extreme">EXTREMO</string>
     <string name="rank_nightmare">PESADILLA</string>
     <string name="rank_cosmic">CÓSMICO</string>
+
+    <string name="tokens_balance">%1$d TORYLLOS</string>
+    <string name="result_tokens_earned">+%1$d TORYLLOS</string>
+    <string name="powers_section_outfits">ROPA Y TRAJES</string>
+    <string name="powers_outfits_hint">Gana 5 toryllos por misión y consigue un traje secreto al completar el 100%</string>
+    <string name="outfit_equipped">EQUIPADO</string>
+    <string name="outfit_equip">EQUIPAR</string>
+    <string name="outfit_buy">%1$d TORYLLOS</string>
+    <string name="outfit_locked_100">COMPLETA 100%</string>
+
+    <string name="settings_section_progress">PROGRESO DEL JUEGO</string>
+    <string name="settings_progress_total">%1$d%% COMPLETADO</string>
+    <string name="settings_progress_unlocked_100">¡Conjuntos secretos 100% desbloqueados!</string>
+    <string name="settings_progress_hint_100">Llega al 100% para desbloquear el conjunto secreto de cada titán</string>
 </resources>

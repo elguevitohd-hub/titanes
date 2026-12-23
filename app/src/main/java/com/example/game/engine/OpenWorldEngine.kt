@@ -44,6 +44,9 @@ class OpenWorldEngine(
     private val hero: HeroType,
     private val missions: List<MissionDefinition>,
     private val heroLevel: Int = 1,
+    heroPowerUpgrades: Int = 0,
+    heroSpeedUpgrades: Int = 0,
+    heroEnergyUpgrades: Int = 0,
     initialOrbsCollected: Set<Int> = emptySet(),
     initialPlayerPos: Pair<Float, Float>? = null,
     private val onOrbCollected: (orbId: Int, xpGain: Int) -> Unit = { _, _ -> },
@@ -55,7 +58,7 @@ class OpenWorldEngine(
     private val onSuper: () -> Unit = {},
     private val onHurt: () -> Unit = {}
 ) {
-    private val scaledStats = hero.scaledStats(heroLevel)
+    private val scaledStats = hero.scaledStats(heroLevel, heroPowerUpgrades, heroSpeedUpgrades, heroEnergyUpgrades)
     private val rng = Random(4207)
     private var nextId = 1
 

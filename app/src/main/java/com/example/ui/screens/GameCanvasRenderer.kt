@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import com.example.game.model.EnemyEntity
 import com.example.game.model.EnemyKind
 import com.example.game.model.GameSnapshot
+import com.example.game.model.HeroOutfit
 import com.example.game.model.HeroType
 import com.example.game.model.VillainType
 import com.example.ui.theme.AmberAlert
@@ -36,7 +37,8 @@ fun DrawScope.renderGameWorld(
     particlesEnabled: Boolean = true,
     bloomEnabled: Boolean = true,
     reduceMotion: Boolean = false,
-    highContrast: Boolean = false
+    highContrast: Boolean = false,
+    equippedOutfit: HeroOutfit? = null
 ) {
     val w = size.width
     val h = size.height
@@ -299,7 +301,7 @@ fun DrawScope.renderGameWorld(
     }
 
     // 9. Next-gen metallic superhero sprite with articulated cape & thrusters
-    drawNextGenHero(state, w, h, minDim, animTime, addBlend)
+    drawNextGenHero(state, w, h, minDim, animTime, addBlend, equippedOutfit)
 
     // 10. Volumetric additive sparks & debris particles
     if (particlesEnabled && quality != com.example.game.model.GraphicsQuality.LOW) {
@@ -343,7 +345,8 @@ private fun DrawScope.drawNextGenHero(
     h: Float,
     minDim: Float,
     animTime: Float,
-    addBlend: BlendMode = BlendMode.Plus
+    addBlend: BlendMode = BlendMode.Plus,
+    equippedOutfit: HeroOutfit? = null
 ) {
     val p = state.player
     val blink = p.invulnTimer > 0f && ((animTime * 18f).toInt() % 2 == 0)
@@ -354,12 +357,21 @@ private fun DrawScope.drawNextGenHero(
     val r = minDim * 0.060f
     val bank = (p.vx * 20f).coerceIn(-22f, 22f)
     val hero = state.hero
+    val suitPrimary = equippedOutfit?.primaryColor ?: hero.primaryColor
+    val suitAccent = equippedOutfit?.accentColor ?: hero.accentColor
+    val suitCore = equippedOutfit?.coreColor ?: when (hero) {
+        HeroType.SOLARIUS -> SolarGold
+        HeroType.CENTELLA -> VoltCyan
+        HeroType.VORTICE -> NovaMagenta
+    }
+    val suitHelmet = equippedOutfit?.helmetColor ?: Color(0xFFDCE6FF)
+    val suitVisor = equippedOutfit?.visorColor ?: suitAccent
 
     // Motion-blurred afterimages during dash impulse
     if (p.dashTimer > 0f) {
         for (g in 1..3) {
             drawCircle(
-                color = hero.primaryColor.copy(alpha = 0.24f / g),
+                color = suitPrimary.copy(alpha = 0.24f / g),
                 radius = r * (1.05f - g * 0.14f),
                 center = Offset(px - p.vx * g * 18f, py + g * r * 0.7f),
                 blendMode = addBlend
@@ -370,7 +382,7 @@ private fun DrawScope.drawNextGenHero(
     // Volumetric engine ambient bloom under hero
     drawCircle(
         brush = Brush.radialGradient(
-            listOf(hero.primaryColor.copy(alpha = if (p.overdriveTimer > 0f) 0.55f else 0.28f), Color.Transparent),
+            listOf(suitPrimary.copy(alpha = if (p.overdriveTimer > 0f) 0.55f else 0.28f), Color.Transparent),
             center = Offset(px, py + r * 0.35f),
             radius = r * (if (p.overdriveTimer > 0f) 2.6f else 1.85f)
         ),
@@ -389,7 +401,7 @@ private fun DrawScope.drawNextGenHero(
                 lineTo(px + ox + r * 0.18f, py + r * 0.55f)
                 close()
             }
-            drawPath(outer, color = hero.primaryColor.copy(alpha = 0.85f), blendMode = addBlend)
+            drawPath(outer, color = suitPrimary.copy(alpha = 0.85f), blendMode = addBlend)
             val inner = Path().apply {
                 moveTo(px + ox - r * 0.08f, py + r * 0.55f)
                 lineTo(px + ox, py + r * 0.55f + flameLen * 0.62f)
@@ -413,9 +425,9 @@ private fun DrawScope.drawNextGenHero(
         }
         drawPath(
             cape,
-            brush = Brush.verticalGradient(listOf(hero.accentColor, hero.accentColor.copy(alpha = 0.55f), ComicInk))
+            brush = Brush.verticalGradient(listOf(suitAccent, suitAccent.copy(alpha = 0.55f), ComicInk))
         )
-        drawPath(cape, color = hero.primaryColor.copy(alpha = 0.45f), style = Stroke(width = 2.2f))
+        drawPath(cape, color = suitPrimary.copy(alpha = 0.45f), style = Stroke(width = 2.2f))
 
         // Metallic beveled shoulder pauldrons & armored torso
         val armor = Path().apply {
@@ -431,7 +443,7 @@ private fun DrawScope.drawNextGenHero(
         drawPath(
             armor,
             brush = Brush.linearGradient(
-                listOf(Color.White.copy(alpha = 0.92f), hero.primaryColor, hero.accentColor),
+                listOf(Color.White.copy(alpha = 0.92f), suitPrimary, suitAccent),
                 start = Offset(px - r * 0.7f, py - r * 0.8f),
                 end = Offset(px + r * 0.7f, py + r * 0.7f)
             )
@@ -439,13 +451,8 @@ private fun DrawScope.drawNextGenHero(
         drawPath(armor, color = ComicInk, style = Stroke(width = 4f))
 
         // Specular chest highlight & reactor core lens flare
-        val coreColor = when (hero) {
-            HeroType.SOLARIUS -> SolarGold
-            HeroType.CENTELLA -> VoltCyan
-            HeroType.VORTICE -> NovaMagenta
-        }
         drawCircle(
-            brush = Brush.radialGradient(listOf(Color.White, coreColor, Color.Transparent), Offset(px, py - r * 0.08f), r * 0.55f),
+            brush = Brush.radialGradient(listOf(Color.White, suitCore, Color.Transparent), Offset(px, py - r * 0.08f), r * 0.55f),
             radius = r * 0.55f,
             center = Offset(px, py - r * 0.08f),
             blendMode = addBlend
@@ -454,17 +461,34 @@ private fun DrawScope.drawNextGenHero(
 
         // Sculpted helmet & glowing visor lens flare
         drawCircle(
-            brush = Brush.radialGradient(listOf(Color.White, Color(0xFFDCE6FF), hero.accentColor), Offset(px - r * 0.1f, py - r * 0.72f), r * 0.42f),
+            brush = Brush.radialGradient(listOf(Color.White, suitHelmet, suitAccent), Offset(px - r * 0.1f, py - r * 0.72f), r * 0.42f),
             radius = r * 0.35f,
             center = Offset(px, py - r * 0.62f)
         )
         drawCircle(color = ComicInk, radius = r * 0.35f, center = Offset(px, py - r * 0.62f), style = Stroke(width = 3.2f))
         drawRoundRect(
-            brush = Brush.horizontalGradient(listOf(hero.accentColor, Color.White, hero.accentColor)),
+            brush = Brush.horizontalGradient(listOf(suitVisor, Color.White, suitVisor)),
             topLeft = Offset(px - r * 0.28f, py - r * 0.72f),
             size = Size(r * 0.56f, r * 0.15f),
             cornerRadius = CornerRadius(4f, 4f)
         )
+        if (equippedOutfit?.requiresFullCompletion == true) {
+            val crown = Path().apply {
+                moveTo(px - r * 0.30f, py - r * 0.94f)
+                lineTo(px - r * 0.20f, py - r * 1.24f)
+                lineTo(px - r * 0.08f, py - r * 1.06f)
+                lineTo(px, py - r * 1.32f)
+                lineTo(px + r * 0.08f, py - r * 1.06f)
+                lineTo(px + r * 0.20f, py - r * 1.24f)
+                lineTo(px + r * 0.30f, py - r * 0.94f)
+                close()
+            }
+            drawPath(
+                crown,
+                brush = Brush.verticalGradient(listOf(Color.White, SolarGold, Color(0xFFFF8F00)))
+            )
+            drawPath(crown, color = ComicInk, style = Stroke(width = 2.2f))
+        }
     }
 
     // Rotating Hexagonal Energy Shield Dome

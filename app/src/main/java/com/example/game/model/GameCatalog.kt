@@ -167,26 +167,33 @@ object GameCatalog {
             "Asedio Industrial",
             "Tormenta Criogénica",
             "Guerra del Vacío",
-            "Ascensión Final"
+            "Ascensión Final",
+            "Era Neón",
+            "Sombra Suprema",
+            "Horizonte Infinito"
         )
         return (12..PlayerProgress.MAX_LEVEL).map { ch ->
             val v = villains[(ch - 1) % villains.size]
             val d = districts[(ch - 1) % districts.size]
-            val arcIdx = ((ch - 12) / 8).coerceIn(0, arcNames.lastIndex)
+            val arcIdx = ((ch - 12) / 18).coerceIn(0, arcNames.lastIndex)
             val arc = arcNames[arcIdx]
             val diff = when {
                 ch < 16 -> 3
-                ch < 28 -> 4
+                ch < 40 -> 4
                 else -> 5
             }
             val title = when (ch) {
                 20 -> "Crisis de la Red"
                 30 -> "Fractura de Metrópolis"
                 40 -> "Ocaso de los Titanes"
-                50 -> "Batalla Definitiva: Nivel 50"
+                50 -> "Batalla Suprema: Nivel 50"
+                75 -> "Colapso Solar: Nivel 75"
+                100 -> "Guerra Centenaria: Nivel 100"
+                125 -> "Dominio del Vacío: Nivel 125"
+                150 -> "Batalla Definitiva: Nivel 150"
                 else -> "$arc ${ch - 11}"
             }
-            val desc = "${v.displayName} regresa reforzado en ${d.displayName} (Nivel $ch). ¡Su poder está sincronizado con tu nivel!"
+            val desc = "${v.displayName} regresa reforzado en ${d.displayName} (Nivel $ch). ¡Su poder está sincronizado con el nivel de tu héroe!"
             MissionDefinition(
                 id = "main_$ch",
                 chapter = ch,
@@ -196,7 +203,7 @@ object GameCatalog {
                 district = d,
                 objectiveType = ObjectiveType.DEFEAT_VILLAIN,
                 targetCount = 1,
-                xpReward = (560 + ch * 32).coerceAtMost(2400),
+                xpReward = (560 + ch * 18).coerceAtMost(3200),
                 difficulty = diff,
                 villain = v,
                 prerequisiteId = "main_${ch - 1}",
