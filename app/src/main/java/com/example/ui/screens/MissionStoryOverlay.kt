@@ -51,13 +51,16 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.example.game.audio.VoiceManager
+import com.example.game.model.HeroOutfit
 import com.example.game.model.HeroType
 import com.example.game.model.MissionStory
+import com.example.game.model.OutfitCatalog
 import com.example.ui.components.ComicBadge
 import com.example.ui.components.ComicButton
 import com.example.ui.components.ComicPanel
+import com.example.ui.components.Hero3DViewer
 import com.example.ui.components.ViceGradientTitle
-import com.example.ui.components.VillainPortrait
+import com.example.ui.components.Villain3DViewer
 import com.example.ui.components.resolveVillainPortraitKey
 import com.example.ui.theme.ComicInk
 import com.example.ui.theme.NightSkyDeep
@@ -80,6 +83,7 @@ fun MissionStoryOverlay(
     hero: HeroType,
     story: MissionStory,
     voices: VoiceManager,
+    equippedOutfit: HeroOutfit = OutfitCatalog.defaultFor(hero),
     onStartBattle: () -> Unit
 ) {
     var lineIndex by remember(story) { mutableIntStateOf(0) }
@@ -174,30 +178,24 @@ fun MissionStoryOverlay(
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Hero avatar
+            // 3D Hero avatar with equipped outfit
             val heroActive = currentLine.speakerIsHero
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Box(
-                    modifier = Modifier
-                        .size(if (heroActive) 118.dp else 82.dp)
-                        .clip(CircleShape)
-                        .border(
-                            width = if (heroActive) 4.dp else 2.dp,
-                            color = if (heroActive) hero.primaryColor else ComicInk,
-                            shape = CircleShape
-                        )
-                ) {
-                    Image(
-                        painter = painterResource(hero.portraitRes),
-                        contentDescription = hero.displayName,
-                        contentScale = ContentScale.Crop,
-                        alpha = if (heroActive) 1f else 0.45f,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
+                Hero3DViewer(
+                    hero = hero,
+                    outfit = equippedOutfit,
+                    autoRotate = true,
+                    allowDragRotate = true,
+                    showPedestal = true,
+                    activeAlpha = if (heroActive) 1f else 0.50f,
+                    cornerRadius = 18.dp,
+                    borderWidth = if (heroActive) 3.dp else 1.5.dp,
+                    contentDescriptionText = hero.displayName,
+                    modifier = Modifier.size(if (heroActive) 128.dp else 92.dp)
+                )
                 ComicBadge(
                     text = hero.displayName,
-                    backgroundColor = if (heroActive) hero.primaryColor else SurfaceCard,
+                    backgroundColor = if (heroActive) equippedOutfit.primaryColor else SurfaceCard,
                     contentColor = if (heroActive) ComicInk else TextSecondary
                 )
             }
@@ -210,20 +208,24 @@ fun MissionStoryOverlay(
                 shadowOffset = 3.dp
             )
 
-            // Bespoke unique villain character portrait
+            // 3D Villain character face-off
             val villainActive = !currentLine.speakerIsHero
             val portraitKey = remember(story.villainKey, story.villainName) {
                 resolveVillainPortraitKey(story.villainKey, story.villainName)
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                VillainPortrait(
+                Villain3DViewer(
                     villainKey = portraitKey,
                     primaryColor = story.villainColor,
                     accentColor = Color.White.copy(alpha = 0.9f),
                     contentDescription = story.villainName,
-                    size = if (villainActive) 118.dp else 82.dp,
-                    borderWidth = if (villainActive) 4.dp else 2.dp,
-                    activeAlpha = if (villainActive) 1f else 0.45f
+                    autoRotate = true,
+                    allowDragRotate = true,
+                    showPedestal = true,
+                    activeAlpha = if (villainActive) 1f else 0.50f,
+                    cornerRadius = 18.dp,
+                    borderWidth = if (villainActive) 3.dp else 1.5.dp,
+                    modifier = Modifier.size(if (villainActive) 128.dp else 92.dp)
                 )
                 ComicBadge(
                     text = story.villainName.uppercase(),

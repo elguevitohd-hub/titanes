@@ -43,7 +43,7 @@ import com.example.ui.components.ComicStatBar
 import com.example.ui.components.SIDE_VILLAINS
 import com.example.ui.components.SideVillainInfo
 import com.example.ui.components.ViceGradientTitle
-import com.example.ui.components.VillainPortrait
+import com.example.ui.components.Villain3DViewer
 import com.example.ui.theme.ComicInk
 import com.example.ui.theme.EmeraldHero
 import com.example.ui.theme.NovaViolet
@@ -176,14 +176,18 @@ private fun SupervillainCard(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                VillainPortrait(
+                Villain3DViewer(
                     villainKey = villain.id,
                     primaryColor = villain.primaryColor,
                     accentColor = villain.accentColor,
                     contentDescription = villain.displayName,
-                    size = 78.dp,
-                    borderWidth = 3.dp,
-                    activeAlpha = if (unlocked) 1f else 0.6f
+                    autoRotate = unlocked,
+                    allowDragRotate = true,
+                    showPedestal = true,
+                    activeAlpha = if (unlocked) 1f else 0.58f,
+                    cornerRadius = 14.dp,
+                    borderWidth = 2.5.dp,
+                    modifier = Modifier.size(92.dp)
                 )
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -315,13 +319,17 @@ private fun SideVillainCard(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            VillainPortrait(
+            Villain3DViewer(
                 villainKey = info.key,
                 primaryColor = info.primaryColor,
                 accentColor = info.accentColor,
                 contentDescription = info.displayName,
-                size = 66.dp,
-                borderWidth = 2.5.dp
+                autoRotate = true,
+                allowDragRotate = true,
+                showPedestal = true,
+                cornerRadius = 12.dp,
+                borderWidth = 2.dp,
+                modifier = Modifier.size(76.dp)
             )
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(

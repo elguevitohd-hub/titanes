@@ -61,6 +61,7 @@ import com.example.ui.components.ComicBadge
 import com.example.ui.components.ComicButton
 import com.example.ui.components.ComicPanel
 import com.example.ui.components.ComicStatBar
+import com.example.ui.components.Hero3DViewer
 import com.example.ui.components.OutfitSuitPreview
 import com.example.ui.components.ViceGradientTitle
 import com.example.ui.theme.ComicInk
@@ -272,7 +273,7 @@ fun PowersScreen(
                     HeroSelectorCard(
                         hero = hero,
                         heroLevel = progress.levelFor(hero),
-                        outfitColor = progress.equippedOutfitFor(hero).primaryColor,
+                        outfit = progress.equippedOutfitFor(hero),
                         isSelected = isSelected,
                         onClick = { onSelectHero(hero) }
                     )
@@ -289,7 +290,7 @@ fun PowersScreen(
             ComicPanel(
                 modifier = Modifier.fillMaxWidth(),
                 backgroundColor = SurfaceCard,
-                borderColor = selectedHero.primaryColor,
+                borderColor = equippedOutfit.primaryColor,
                 shadowOffset = 3.dp
             ) {
                 Column(
@@ -298,6 +299,38 @@ fun PowersScreen(
                         .padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(176.dp)
+                    ) {
+                        Hero3DViewer(
+                            hero = selectedHero,
+                            outfit = equippedOutfit,
+                            autoRotate = true,
+                            allowDragRotate = true,
+                            showPedestal = true,
+                            contentDescriptionText = stringResource(R.string.cd_hero_portrait, selectedHero.displayName),
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .testTag("hero_3d_showcase")
+                        )
+                        Surface(
+                            color = ComicInk.copy(alpha = 0.72f),
+                            shape = RoundedCornerShape(999.dp),
+                            border = BorderStroke(1.dp, equippedOutfit.primaryColor.copy(alpha = 0.7f)),
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .padding(bottom = 8.dp)
+                        ) {
+                            Text(
+                                text = "3D • ARRASTRA PARA GIRAR 360°",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = ViceAqua,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
+                            )
+                        }
+                    }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -674,10 +707,11 @@ private fun OutfitShopCard(
 private fun HeroSelectorCard(
     hero: HeroType,
     heroLevel: Int,
-    outfitColor: Color,
+    outfit: HeroOutfit,
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
+    val outfitColor = outfit.primaryColor
     ComicPanel(
         modifier = Modifier
             .width(126.dp)
@@ -695,14 +729,16 @@ private fun HeroSelectorCard(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
-            Image(
-                painter = painterResource(hero.portraitRes),
-                contentDescription = stringResource(R.string.cd_hero_portrait, hero.displayName),
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .size(84.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .border(2.5.dp, if (isSelected) outfitColor else ComicInk, RoundedCornerShape(12.dp))
+            Hero3DViewer(
+                hero = hero,
+                outfit = outfit,
+                autoRotate = isSelected,
+                allowDragRotate = false,
+                showPedestal = true,
+                cornerRadius = 12.dp,
+                borderWidth = if (isSelected) 2.dp else 1.dp,
+                contentDescriptionText = stringResource(R.string.cd_hero_portrait, hero.displayName),
+                modifier = Modifier.size(84.dp)
             )
             Text(
                 text = hero.displayName,

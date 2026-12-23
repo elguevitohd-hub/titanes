@@ -71,6 +71,7 @@ import com.example.game.model.PlayerProgress
 import com.example.ui.components.ComicBadge
 import com.example.ui.components.ComicButton
 import com.example.ui.components.ComicPanel
+import com.example.ui.components.Hero3DViewer
 import com.example.ui.components.ViceGradientTitle
 import com.example.ui.theme.AmberAlert
 import com.example.ui.theme.ComicInk
@@ -234,14 +235,16 @@ fun CityPatrolScreen(
                     .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Image(
-                    painter = painterResource(hero.portraitRes),
-                    contentDescription = stringResource(R.string.cd_hero_portrait, hero.displayName),
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .border(2.dp, hero.primaryColor, CircleShape)
+                Hero3DViewer(
+                    hero = hero,
+                    outfit = progress.equippedOutfitFor(hero),
+                    autoRotate = true,
+                    allowDragRotate = false,
+                    showPedestal = false,
+                    cornerRadius = 12.dp,
+                    borderWidth = 2.dp,
+                    contentDescriptionText = stringResource(R.string.cd_hero_portrait, hero.displayName),
+                    modifier = Modifier.size(50.dp)
                 )
                 Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {

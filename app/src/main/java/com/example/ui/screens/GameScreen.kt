@@ -101,6 +101,7 @@ import com.example.game.model.PowerId
 import com.example.ui.components.ComicBadge
 import com.example.ui.components.ComicButton
 import com.example.ui.components.ComicPanel
+import com.example.ui.components.Hero3DViewer
 import com.example.ui.theme.AmberAlert
 import com.example.ui.theme.ComicInk
 import com.example.ui.theme.DangerRed
@@ -585,6 +586,7 @@ fun GameScreen(
                 hero = hero,
                 story = missionStory,
                 voices = voices,
+                equippedOutfit = equippedOutfit,
                 onStartBattle = { showingStory = false }
             )
         }
@@ -594,6 +596,7 @@ fun GameScreen(
             ResultOverlay(
                 result = lastResult,
                 story = missionStory,
+                equippedOutfit = equippedOutfit,
                 onReplay = onReplay,
                 onGoCity = onExitToCity,
                 onGoPowers = onOpenPowers
@@ -771,6 +774,7 @@ private fun PauseOverlay(
 private fun ResultOverlay(
     result: MissionResult,
     story: MissionStory,
+    equippedOutfit: com.example.game.model.HeroOutfit,
     onReplay: () -> Unit,
     onGoCity: () -> Unit,
     onGoPowers: () -> Unit
@@ -807,14 +811,16 @@ private fun ResultOverlay(
                     ComicBadge(stringResource(R.string.result_new_record), SolarGold, ComicInk)
                 }
 
-                Image(
-                    painter = painterResource(result.hero.portraitRes),
-                    contentDescription = stringResource(R.string.cd_hero_portrait, result.hero.displayName),
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .size(78.dp)
-                        .clip(CircleShape)
-                        .border(3.dp, result.hero.primaryColor, CircleShape)
+                Hero3DViewer(
+                    hero = result.hero,
+                    outfit = equippedOutfit,
+                    autoRotate = true,
+                    allowDragRotate = true,
+                    showPedestal = true,
+                    cornerRadius = 16.dp,
+                    borderWidth = 2.5.dp,
+                    contentDescriptionText = stringResource(R.string.cd_hero_portrait, result.hero.displayName),
+                    modifier = Modifier.size(96.dp)
                 )
 
                 val epilogue = if (result.victory) story.victoryLine else story.defeatLine

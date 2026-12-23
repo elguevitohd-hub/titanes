@@ -23,6 +23,8 @@ import com.example.game.model.WorldLamp
 import com.example.game.model.WorldOrb
 import com.example.game.model.WorldParkZone
 import com.example.game.model.WorldTree
+import com.example.ui.components.buildHeroFaces3D
+import com.example.ui.components.renderSceneFaces3D
 import com.example.ui.theme.ComicInk
 import com.example.ui.theme.DangerRed
 import com.example.ui.theme.EmeraldHero
@@ -761,9 +763,9 @@ private fun DrawScope.draw3DHero(
     equippedOutfit: com.example.game.model.HeroOutfit? = null
 ) {
     val pl = state.player
-    val suitPrimary = equippedOutfit?.primaryColor ?: state.hero.primaryColor
-    val suitAccent = equippedOutfit?.accentColor ?: state.hero.accentColor
-    val suitHelmet = equippedOutfit?.helmetColor ?: Color.White
+    val outfit = equippedOutfit ?: com.example.game.model.OutfitCatalog.defaultFor(state.hero)
+    val suitPrimary = outfit.primaryColor
+
     // Ground contact shadow directly beneath hero
     if (sharedCam.project(pl.x, pl.y, 1.5f, p0)) {
         val sc = sharedCam.screenScaleAt(p0.depth)
@@ -777,69 +779,39 @@ private fun DrawScope.draw3DHero(
     }
 
     if (!sharedCam.project(pl.x, pl.y, pl.z, p1)) return
-    val sc = (sharedCam.screenScaleAt(p1.depth) * 1.08f).coerceIn(0.65f, 1.7f)
-    val screenDirRad = (pl.angleRad - state.cameraYaw) + (PI.toFloat() * 0.5f)
-    val bankDeg = sin(screenDirRad) * 28f + pl.bank * 22f
+    val sc = (sharedCam.screenScaleAt(p1.depth) * 1.15f).coerceIn(0.70f, 1.8f)
+    val modelScale = 34f * sc
+    val heroYaw = -(pl.angleRad - state.cameraYaw) + (PI.toFloat() * 0.5f)
+    val pitch = 0.42f + (if (pl.boostTimer > 0f) 0.22f else 0f)
 
-    // Subtle energy halo behind the hero
+    // Subtle energy halo behind the 3D hero
     drawCircle(
         brush = Brush.radialGradient(
-            listOf(suitPrimary.copy(alpha = 0.46f), Color.Transparent),
+            listOf(suitPrimary.copy(alpha = if (pl.boostTimer > 0f) 0.62f else 0.44f), Color.Transparent),
             Offset(p1.x, p1.y),
-            48f * sc
+            50f * sc
         ),
-        radius = 48f * sc,
+        radius = 50f * sc,
         center = Offset(p1.x, p1.y),
         blendMode = addBlend
     )
 
-    rotate(degrees = bankDeg, pivot = Offset(p1.x, p1.y)) {
-        // Thruster energy trail behind hero
-        val flame = (26f + 12f * sin(animTime * 36f) + if (pl.boostTimer > 0f) 24f else 0f) * sc
-        scratchPath.reset()
-        scratchPath.moveTo(p1.x - 9f * sc, p1.y + 12f * sc)
-        scratchPath.lineTo(p1.x, p1.y + 12f * sc + flame)
-        scratchPath.lineTo(p1.x + 9f * sc, p1.y + 12f * sc)
-        scratchPath.close()
-        drawPath(scratchPath, suitPrimary, blendMode = addBlend)
-
-        // Flowing dynamic cape
-        val sway = sin(animTime * 14f) * 7f * sc
-        scratchPath.reset()
-        scratchPath.moveTo(p1.x - 16f * sc, p1.y - 6f * sc)
-        scratchPath.lineTo(p1.x + 16f * sc, p1.y - 6f * sc)
-        scratchPath.lineTo(p1.x + 22f * sc + sway, p1.y + 30f * sc)
-        scratchPath.lineTo(p1.x - 22f * sc + sway, p1.y + 30f * sc)
-        scratchPath.close()
-        drawPath(scratchPath, suitAccent)
-        drawPath(scratchPath, ComicInk, style = Stroke(width = 2.6f * sc))
-
-        // Heroic armored torso/shoulders
-        scratchPath.reset()
-        scratchPath.moveTo(p1.x, p1.y - 25f * sc)
-        scratchPath.lineTo(p1.x + 19f * sc, p1.y + 2f * sc)
-        scratchPath.lineTo(p1.x + 11f * sc, p1.y + 16f * sc)
-        scratchPath.lineTo(p1.x - 11f * sc, p1.y + 16f * sc)
-        scratchPath.lineTo(p1.x - 19f * sc, p1.y + 2f * sc)
-        scratchPath.close()
-        drawPath(scratchPath, suitPrimary)
-        drawPath(scratchPath, ComicInk, style = Stroke(width = 3f * sc))
-
-        // Head & heroic visor highlight
-        drawCircle(suitHelmet, 8.5f * sc, Offset(p1.x, p1.y - 12f * sc))
-        drawCircle(ComicInk, 8.5f * sc, Offset(p1.x, p1.y - 12f * sc), style = Stroke(width = 2.2f * sc))
-        if (equippedOutfit?.requiresFullCompletion == true) {
-            scratchPath.reset()
-            scratchPath.moveTo(p1.x - 8f * sc, p1.y - 20f * sc)
-            scratchPath.lineTo(p1.x - 5.5f * sc, p1.y - 29f * sc)
-            scratchPath.lineTo(p1.x, p1.y - 23.5f * sc)
-            scratchPath.lineTo(p1.x + 5.5f * sc, p1.y - 29f * sc)
-            scratchPath.lineTo(p1.x + 8f * sc, p1.y - 20f * sc)
-            scratchPath.close()
-            drawPath(scratchPath, Color(0xFFFFD600))
-            drawPath(scratchPath, ComicInk, style = Stroke(width = 1.6f * sc))
-        }
-    }
+    val faces = buildHeroFaces3D(
+        hero = state.hero,
+        outfit = outfit,
+        animTime = animTime * (if (pl.boostTimer > 0f) 1.8f else 1f),
+        capeSwayScale = if (pl.boostTimer > 0f) 1.8f else 1.2f
+    )
+    renderSceneFaces3D(
+        faces = faces,
+        yaw = heroYaw,
+        pitch = pitch,
+        centerOffset = Offset(p1.x, p1.y),
+        modelScale = modelScale,
+        fov = 4.6f,
+        ambientGlowColor = null,
+        showPedestal = false
+    )
 }
 
 private fun DrawScope.drawBox3D(

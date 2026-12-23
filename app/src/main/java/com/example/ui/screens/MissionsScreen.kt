@@ -51,7 +51,7 @@ import com.example.ui.components.ComicBadge
 import com.example.ui.components.ComicButton
 import com.example.ui.components.ComicPanel
 import com.example.ui.components.ViceGradientTitle
-import com.example.ui.components.VillainPortrait
+import com.example.ui.components.Villain3DViewer
 import com.example.ui.components.resolveVillainPortraitKey
 import com.example.ui.theme.AmberAlert
 import com.example.ui.theme.ComicInk
@@ -345,13 +345,17 @@ private fun MissionCard(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        VillainPortrait(
+                        Villain3DViewer(
                             villainKey = villain.id,
                             primaryColor = villain.primaryColor,
                             accentColor = villain.accentColor,
                             contentDescription = villain.displayName,
-                            size = 42.dp,
-                            borderWidth = 2.dp
+                            autoRotate = false,
+                            allowDragRotate = false,
+                            showPedestal = false,
+                            cornerRadius = 10.dp,
+                            borderWidth = 2.dp,
+                            modifier = Modifier.size(46.dp)
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
@@ -381,13 +385,17 @@ private fun MissionCard(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        VillainPortrait(
+                        Villain3DViewer(
                             villainKey = sideKey,
                             primaryColor = VoltCyan,
                             accentColor = SolarGold,
                             contentDescription = sideVillainName,
-                            size = 36.dp,
-                            borderWidth = 2.dp
+                            autoRotate = false,
+                            allowDragRotate = false,
+                            showPedestal = false,
+                            cornerRadius = 9.dp,
+                            borderWidth = 2.dp,
+                            modifier = Modifier.size(40.dp)
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
